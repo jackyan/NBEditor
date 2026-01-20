@@ -8,7 +8,7 @@
 }
 
 .editor-header {
-  padding: 16px 24px;
+  padding: var(--panel-header-padding-y) var(--panel-header-padding-x);
   border-bottom: 1px solid var(--border-light);
   background: rgba(255, 255, 255, 0.5);
   /* 半透明背景 */
@@ -16,6 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: var(--panel-header-height);
 }
 
 .editor-title {
@@ -27,6 +28,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  line-height: 1;
 }
 
 .editor-title::before {
@@ -358,11 +360,12 @@
    深色模式 - 编辑器样式覆盖
    ======================================== */
 [data-ui-theme="dark"] .editor-header {
-  background: rgba(37, 37, 38, 0.8);
+  background: #0f1113;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 [data-ui-theme="dark"] .editor-footer {
-  background: rgba(37, 37, 38, 0.8);
+  background: #0f1113;
 }
 
 [data-ui-theme="dark"] .workspace-guard {
@@ -388,7 +391,7 @@
 
 /* 编辑器内容区域 - 深色背景 */
 [data-ui-theme="dark"] .editor-container .cm-editor {
-  background: #1e1e1e;
+  background: #0f1113;
 }
 
 /* 编辑器内容文字 - 深色模式 */

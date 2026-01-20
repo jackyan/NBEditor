@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorView, minimalSetup } from "codemirror";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState } from "@codemirror/state";
@@ -11,6 +11,12 @@ import { useUITheme } from "../../hooks/useUITheme";
 import { useEditorStore } from "../../store/editorStore";
 import { countWords, countLines } from "../../utils/wordCount";
 import { Toolbar } from "./Toolbar";
+import {
+  formatBytes,
+  getImageHostConfig,
+  MAX_WECHAT_IMAGE_BYTES,
+  prepareImageForUpload,
+} from "../../services/image/imageProcessing";
 import { SearchPanel } from "./SearchPanel";
 import { SaveIndicator } from "./SaveIndicator";
 import toast from "react-hot-toast";
@@ -31,6 +37,8 @@ export function MarkdownEditor() {
   const uiTheme = useUITheme((state) => state.theme);
   const isSyncingRef = useRef(false);
   const [showSearch, setShowSearch] = useState(false);
+  const updateTimerRef = useRef<number | null>(null);
+  const pendingContentRef = useRef(content);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -49,6 +57,13 @@ export function MarkdownEditor() {
     const currentContent = viewRef.current
       ? viewRef.current.state.doc.toString()
       : content;
+
+    const formatBytes = (bytes: number) => {
+      if (bytes >= 1024 * 1024) {
+        return `${(bytes / 1024 / 1024).toFixed(2)}MB`;
+      }
+      return `${(bytes / 1024).toFixed(1)}KB`;
+    };
 
     const startState = EditorState.create({
       doc: currentContent,
@@ -72,30 +87,39 @@ export function MarkdownEditor() {
                 const file = item.getAsFile();
                 if (!file) continue;
 
-                // 检查图片大小，超过 2MB 拒绝上传
-                const MAX_SIZE_MB = 2;
-                const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-                if (file.size > MAX_SIZE_BYTES) {
-                  const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+                const allowedTypes = new Set([
+                  "image/jpeg",
+                  "image/jpg",
+                  "image/png",
+                  "image/gif",
+                ]);
+
+                if (!allowedTypes.has(file.type)) {
                   toast.error(
-                    `请压缩图片后再试，公众号不支持超过 2MB 的图片外链(当前 ${sizeMB}MB)`,
-                    { duration: 4000 },
+                    `仅支持 JPG/PNG/GIF 格式 (当前: ${file.type || "unknown"})`,
                   );
                   continue;
                 }
 
                 // 使用 ImageHostManager 统一上传
                 const uploadPromise = (async () => {
-                  const saved = localStorage.getItem("imageHostConfig");
-                  const imageHostConfig = saved
-                    ? JSON.parse(saved)
-                    : { type: "official" };
+                  const imageHostConfig = getImageHostConfig();
                   const { ImageHostManager } = await import(
                     "../../services/image/ImageUploader"
                   );
                   const manager = new ImageHostManager(imageHostConfig);
-                  const url = await manager.upload(file);
-                  return { url, filename: file.name };
+                  const prepared = await prepareImageForUpload(
+                    file,
+                    imageHostConfig,
+                    MAX_WECHAT_IMAGE_BYTES,
+                  );
+                  const url = await manager.upload(prepared.file);
+                  return {
+                    url,
+                    filename: file.name,
+                    insertAsVideo: prepared.insertAsVideo,
+                    note: prepared.note,
+                  };
                 })();
 
                 const loadingText = `![上传中... ${file.name}]()`;
@@ -111,7 +135,9 @@ export function MarkdownEditor() {
                 toast.promise(uploadPromise, {
                   loading: "正在上传图片...",
                   success: (result) => {
-                    const imageText = `![](${result.url})`;
+                    const imageText = result.insertAsVideo
+                      ? `<video src="${result.url}" controls></video>`
+                      : `![](${result.url})`;
                     const currentDoc = view.state.doc.toString();
                     const index = currentDoc.indexOf(loadingText);
 
@@ -123,6 +149,9 @@ export function MarkdownEditor() {
                           insert: imageText,
                         },
                       });
+                    }
+                    if (result.note) {
+                      toast(result.note, { duration: 4000 });
                     }
                     return "图片上传成功";
                   },
@@ -138,7 +167,12 @@ export function MarkdownEditor() {
                         },
                       });
                     }
-                    return `上传失败: ${err.message}`;
+                    const baseMessage =
+                      err instanceof Error ? err.message : String(err);
+                    const meta = `${file.name} (${file.type || "unknown"}, ${formatBytes(
+                      file.size,
+                    )})`;
+                    return `上传失败: ${baseMessage}\n${meta}`;
                   },
                 });
               }
@@ -147,8 +181,12 @@ export function MarkdownEditor() {
         }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
-            const newContent = update.state.doc.toString();
-            setMarkdown(newContent);
+            pendingContentRef.current = update.state.doc.toString();
+            if (updateTimerRef.current) return;
+            updateTimerRef.current = window.setTimeout(() => {
+              setMarkdown(pendingContentRef.current);
+              updateTimerRef.current = null;
+            }, 120);
           }
         }),
         EditorView.theme({
@@ -214,6 +252,10 @@ export function MarkdownEditor() {
         SYNC_SCROLL_EVENT,
         handleSync as EventListener,
       );
+      if (updateTimerRef.current) {
+        window.clearTimeout(updateTimerRef.current);
+        updateTimerRef.current = null;
+      }
       view.destroy();
     };
 
@@ -223,6 +265,7 @@ export function MarkdownEditor() {
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
+    pendingContentRef.current = content;
     const currentDoc = view.state.doc.toString();
     if (currentDoc === content) return;
     view.dispatch({
@@ -230,8 +273,8 @@ export function MarkdownEditor() {
     });
   }, [content]);
 
-  const wordCount = countWords(content);
-  const lineCount = countLines(content);
+  const wordCount = useMemo(() => countWords(content), [content]);
+  const lineCount = useMemo(() => countLines(content), [content]);
 
   const handleInsert = (
     prefix: string,

@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+  forwardRef,
+} from "react";
+import { FixedSizeList, type ListChildComponentProps } from "react-window";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { Plus, Trash2, Edit2, Save } from "lucide-react";
 import { useEditorStore } from "../../store/editorStore";
 import { useThemeStore } from "../../store/themeStore";
-import { useUITheme } from "../../hooks/useUITheme";
 import { SidebarFooter } from "../Sidebar/SidebarFooter";
+import { useElementSize } from "../../hooks/useElementSize";
+import { perfFlags } from "../../config/perfFlags";
 import type { StorageAdapter } from "../../storage/StorageAdapter";
 import type { FileItem as StorageFileItem } from "../../storage/types";
 
@@ -17,6 +26,30 @@ themeName: 默认主题
 # 新文章
 
 `;
+
+const HISTORY_ROW_HEIGHT = 84;
+const HISTORY_ROW_GAP = 12;
+
+const HistoryListOuter = forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div ref={ref} {...props} className={`history-list ${className || ""}`} />
+));
+HistoryListOuter.displayName = "HistoryListOuter";
+
+const HistoryListInner = forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, style, ...props }, ref) => (
+  <div
+    ref={ref}
+    {...props}
+    style={{ ...style, padding: "12px 20px 20px" }}
+    className={`history-list-inner ${className || ""}`}
+  />
+));
+HistoryListInner.displayName = "HistoryListInner";
 
 function parseFsFrontmatter(content: string) {
   const match = content.match(/^---\n([\s\S]*?)\n---/);
@@ -64,6 +97,7 @@ export function FileSystemHistory({ adapter }: FileSystemHistoryProps) {
     null,
   );
   const [deleting, setDeleting] = useState(false);
+  const listViewportRef = useRef<HTMLDivElement>(null);
 
   const refreshFiles = useCallback(async () => {
     setLoading(true);
@@ -166,9 +200,96 @@ themeName: ${themeState.themeName}
     }
   };
 
-  const uiTheme = useUITheme((state) => state.theme);
-  const logoSrc =
-    uiTheme === "dark" ? "/favicon-light.svg" : "/favicon-dark.svg";
+  const listSize = useElementSize(listViewportRef);
+  const listHeight = listSize.height;
+  const listWidth = listSize.width || "100%";
+  const itemSize = HISTORY_ROW_HEIGHT + HISTORY_ROW_GAP;
+  const shouldVirtualize =
+    perfFlags.virtualizedHistory && listHeight > 0 && files.length > 0;
+  const itemData = useMemo(() => ({ items: files }), [files]);
+
+  const renderHistoryItem = (file: StorageFileItem) => (
+    <div
+      className={`history-item ${activePath === file.path ? "active" : ""}`}
+      onClick={() => handleOpen(file)}
+    >
+      <div className="history-item-main">
+        <div className="history-title-block">
+          <span className="history-time">{formatDate(file.updatedAt)}</span>
+          {renamingPath === file.path ? (
+            <div
+              className="history-rename"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <input
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitRename();
+                  if (e.key === "Escape") setRenamingPath(null);
+                }}
+                autoFocus
+              />
+              <button onClick={submitRename}>确认</button>
+              <button onClick={() => setRenamingPath(null)}>取消</button>
+            </div>
+          ) : (
+            <span className="history-title">{file.name}</span>
+          )}
+          <span className="history-theme">本地文件</span>
+        </div>
+        <div className="history-actions-menu-wrapper">
+          {renamingPath !== file.path && (
+            <>
+              <button
+                className="history-action-trigger"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRenamingPath(file.path);
+                  setRenameValue(file.name.replace(/\\.md$/, ""));
+                }}
+                aria-label="重命名"
+              >
+                <Edit2 size={16} />
+              </button>
+              <button
+                className="history-action-trigger"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(file);
+                }}
+                aria-label="删除"
+              >
+                <Trash2 size={16} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderRow = ({
+    index,
+    style,
+    data,
+  }: ListChildComponentProps<{ items: StorageFileItem[] }>) => {
+    const file = data.items[index];
+    if (!file) return null;
+    return (
+      <div
+        style={{
+          ...style,
+          paddingBottom: HISTORY_ROW_GAP,
+          boxSizing: "border-box",
+        }}
+      >
+        <div style={{ height: HISTORY_ROW_HEIGHT }}>
+          {renderHistoryItem(file)}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <aside className="history-sidebar">
@@ -198,72 +319,29 @@ themeName: ${themeState.themeName}
         ) : files.length === 0 ? (
           <div className="history-empty">暂无文件</div>
         ) : (
-          <div className="history-list">
-            {files.map((file) => (
-              <div
-                key={file.path}
-                className={`history-item ${activePath === file.path ? "active" : ""}`}
-                onClick={() => handleOpen(file)}
+          <div className="history-list-viewport" ref={listViewportRef}>
+            {shouldVirtualize ? (
+              <FixedSizeList
+                height={listHeight}
+                width={listWidth}
+                itemCount={files.length}
+                itemSize={itemSize}
+                itemData={itemData}
+                itemKey={(index: number, data: { items: StorageFileItem[] }) =>
+                  data.items[index]?.path ?? index
+                }
+                outerElementType={HistoryListOuter}
+                innerElementType={HistoryListInner}
               >
-                <div className="history-item-main">
-                  <div className="history-title-block">
-                    <span className="history-time">
-                      {formatDate(file.updatedAt)}
-                    </span>
-                    {renamingPath === file.path ? (
-                      <div
-                        className="history-rename"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          value={renameValue}
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") submitRename();
-                            if (e.key === "Escape") setRenamingPath(null);
-                          }}
-                          autoFocus
-                        />
-                        <button onClick={submitRename}>确认</button>
-                        <button onClick={() => setRenamingPath(null)}>
-                          取消
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="history-title">{file.name}</span>
-                    )}
-                    <span className="history-theme">本地文件</span>
-                  </div>
-                  <div className="history-actions-menu-wrapper">
-                    {renamingPath !== file.path && (
-                      <>
-                        <button
-                          className="history-action-trigger"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setRenamingPath(file.path);
-                            setRenameValue(file.name.replace(/\.md$/, ""));
-                          }}
-                          aria-label="重命名"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
-                          className="history-action-trigger"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(file);
-                          }}
-                          aria-label="删除"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+                {renderRow}
+              </FixedSizeList>
+            ) : (
+              <div className="history-list history-list--static">
+                {files.map((file) => (
+                  <div key={file.path}>{renderHistoryItem(file)}</div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>

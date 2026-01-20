@@ -1,0 +1,29 @@
+{
+  "name": "@wemd/wechat-publisher",
+  "version": "1.0.0",
+  "description": "WeChat Official Account API client library",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint src --ext .ts",
+    "test": "jest"
+  },
+  "keywords": [
+    "wechat",
+    "weixin",
+    "official-account",
+    "api-client"
+  ],
+  "author": "WeMD Team",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "form-data": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0"
+  }
+}

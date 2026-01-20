@@ -47,13 +47,18 @@ body,
 
   /* Shadows */
   --ui-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --ui-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --ui-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --ui-shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --ui-shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --ui-shadow-xl:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 
   /* Fonts */
-  --ui-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
-  --ui-font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+  --ui-font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Roboto",
+    "Helvetica Neue", sans-serif;
+  --ui-font-mono: "SF Mono", "Monaco", "Inconsolata", "Fira Code", monospace;
 
   /* Spacing */
   --ui-spacing-unit: 8px;
@@ -103,13 +108,13 @@ body,
 [data-ui-theme="dark"] {
   color-scheme: dark;
 
-  /* Colors - VS Code 风格深色背景（不那么刺眼） */
-  --ui-bg-page: #1e1e1e;
-  --ui-bg-primary: #252526;
-  --ui-bg-secondary: #2d2d30;
-  --ui-bg-tertiary: #333333;
-  --ui-bg-card-muted: #2a2a2b;
-  --ui-bg-hover: #2a3a2e;
+  /* Colors - 统一深色画布，减少面板色差 */
+  --ui-bg-page: #0f1113;
+  --ui-bg-primary: #0f1113;
+  --ui-bg-secondary: #0f1113;
+  --ui-bg-tertiary: #0f1113;
+  --ui-bg-card-muted: #0f1113;
+  --ui-bg-hover: #1a1d20;
 
   /* Colors - 柔和的浅色文字 */
   --ui-text-primary: #d4d4d4;
@@ -134,18 +139,23 @@ body,
 
   /* Shadows - 深色模式阴影 */
   --ui-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --ui-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
-  --ui-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
-  --ui-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+  --ui-shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --ui-shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  --ui-shadow-xl:
+    0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
 
   /* Fonts - 保持默认 */
-  --ui-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
-  --ui-font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+  --ui-font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Roboto",
+    "Helvetica Neue", sans-serif;
+  --ui-font-mono: "SF Mono", "Monaco", "Inconsolata", "Fira Code", monospace;
   --ui-spacing-unit: 8px;
   --ui-glass-blur: blur(20px);
 
   /* 玻璃效果变量 - 深色模式 */
-  --glass-bg: rgba(37, 37, 38, 0.95);
-  --glass-border: rgba(60, 60, 60, 0.6);
-  --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --glass-bg: rgba(15, 17, 19, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }

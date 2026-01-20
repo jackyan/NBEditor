@@ -2,6 +2,8 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, IpcMainInvokeEv
 import * as path from 'path';
 import * as fs from 'fs';
 import { checkForUpdates, openReleasesPage } from './updater';
+import { registerWeChatHandlers } from './wechat/ipc-handlers';
+
 
 // 判断是否为开发模式 - 使用 app.isPackaged 是最可靠的方式
 // 注意：app.isPackaged 只能在 app ready 之后使用，这里用延迟判断
@@ -14,6 +16,7 @@ let mainWindow: BrowserWindow | null = null;
 let workspaceDir: string | null = null;
 let fileWatcher: fs.FSWatcher | null = null;
 let watcherDebounceTimer: NodeJS.Timeout | null = null;
+const themeNameCache = new Map<string, { mtimeMs: number; themeName: string }>();
 
 // --- 文件监听器 ---
 function startWatching(dir: string) {
@@ -86,55 +89,85 @@ interface FileEntry {
     name: string;
     path: string;
     isDirectory: boolean;
+    isMarkdown: boolean;
     createdAt: Date;
     updatedAt: Date;
     size: number;
     themeName: string;
 }
 
-function scanWorkspace(dir: string): FileEntry[] {
+async function scanWorkspace(dir: string): Promise<FileEntry[]> {
     if (!dir || !fs.existsSync(dir)) return [];
     try {
-        const entries = fs.readdirSync(dir, { withFileTypes: true });
-        const mdFiles = entries
-            .filter(entry => entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('.'))
-            .map(entry => {
-                const fullPath = path.join(dir, entry.name);
-                const stats = fs.statSync(fullPath);
+        const results: FileEntry[] = [];
 
-                // 尝试读取 Frontmatter 获取 themeName
-                let themeName = '默认主题';
-                try {
-                    const fd = fs.openSync(fullPath, 'r');
-                    const buffer = Buffer.alloc(500); // 读取前 500 字节
-                    const bytesRead = fs.readSync(fd, buffer, 0, 500, 0);
-                    fs.closeSync(fd);
+        const readThemeName = async (fullPath: string, stats: fs.Stats) => {
+            const cached = themeNameCache.get(fullPath);
+            if (cached && cached.mtimeMs === stats.mtimeMs) {
+                return cached.themeName;
+            }
+            let themeName = '默认主题';
+            try {
+                const fd = await fs.promises.open(fullPath, 'r');
+                const buffer = Buffer.alloc(500);
+                const { bytesRead } = await fd.read(buffer, 0, 500, 0);
+                await fd.close();
 
-                    const content = buffer.toString('utf8', 0, bytesRead);
-                    const match = content.match(/^---\n([\s\S]*?)\n---/);
-                    if (match) {
-                        const frontmatter = match[1];
-                        const themeMatch = frontmatter.match(/themeName:\s*(.+)/);
-                        if (themeMatch) {
-                            themeName = themeMatch[1].trim().replace(/^['"]|['"]$/g, '');
-                        }
+                const content = buffer.toString('utf8', 0, bytesRead);
+                const match = content.match(/^---\n([\s\S]*?)\n---/);
+                if (match) {
+                    const frontmatter = match[1];
+                    const themeMatch = frontmatter.match(/themeName:\s*(.+)/);
+                    if (themeMatch) {
+                        themeName = themeMatch[1].trim().replace(/^['"]|['"]$/g, '');
                     }
-                } catch (e) {
-                    // 忽略读取错误
                 }
+            } catch {
+                // 忽略读取错误
+            }
+            themeNameCache.set(fullPath, { mtimeMs: stats.mtimeMs, themeName });
+            return themeName;
+        };
 
-                return {
+        const walk = async (currentDir: string) => {
+            const entries = await fs.promises.readdir(currentDir, { withFileTypes: true });
+            for (const entry of entries) {
+                if (entry.name.startsWith('.')) continue;
+                const fullPath = path.join(currentDir, entry.name);
+                if (entry.isDirectory()) {
+                    const stats = await fs.promises.stat(fullPath);
+                    results.push({
+                        name: entry.name,
+                        path: fullPath,
+                        isDirectory: true,
+                        isMarkdown: false,
+                        createdAt: stats.birthtime,
+                        updatedAt: stats.mtime,
+                        size: 0,
+                        themeName: '',
+                    });
+                    await walk(fullPath);
+                    continue;
+                }
+                if (!entry.isFile()) continue;
+                const isMarkdown = entry.name.endsWith('.md');
+                const stats = await fs.promises.stat(fullPath);
+                results.push({
                     name: entry.name,
                     path: fullPath,
                     isDirectory: false,
+                    isMarkdown,
                     createdAt: stats.birthtime,
                     updatedAt: stats.mtime,
                     size: stats.size,
-                    themeName
-                };
-            })
-            .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()); // 按更新时间降序
-        return mdFiles;
+                    themeName: isMarkdown ? await readThemeName(fullPath, stats) : '',
+                });
+            }
+        };
+
+        await walk(dir);
+
+        return results.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
     } catch (error) {
         console.error('Scan workspace failed:', error);
         return [];
@@ -230,7 +263,7 @@ ipcMain.handle('workspace:set', async (_event: IpcMainInvokeEvent, dir: string) 
 ipcMain.handle('file:list', async (_event: IpcMainInvokeEvent, dir?: string) => {
     const targetDir = dir || workspaceDir;
     if (!targetDir) return { success: false, error: 'No workspace selected' };
-    const files = scanWorkspace(targetDir);
+    const files = await scanWorkspace(targetDir);
     return { success: true, files };
 });
 
@@ -239,7 +272,7 @@ ipcMain.handle('file:read', async (_event: IpcMainInvokeEvent, filePath: string)
         if (!fs.existsSync(filePath)) {
             return { success: false, error: 'File not found' };
         }
-        const content = fs.readFileSync(filePath, 'utf-8');
+        const content = await fs.promises.readFile(filePath, 'utf-8');
         return { success: true, content, filePath };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -255,7 +288,7 @@ ipcMain.handle('file:create', async (_event: IpcMainInvokeEvent, payload: { file
     const targetPath = getUniqueFilePath(workspaceDir, safeName);
 
     try {
-        fs.writeFileSync(targetPath, content || '', 'utf-8');
+        await fs.promises.writeFile(targetPath, content || '', 'utf-8');
         return { success: true, filePath: targetPath, filename: path.basename(targetPath) };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -270,12 +303,12 @@ ipcMain.handle('file:save', async (_event: IpcMainInvokeEvent, payload: { filePa
         // 检查内容是否变更，避免不必要的写入
         let existingContent = '';
         if (fs.existsSync(filePath)) {
-            existingContent = fs.readFileSync(filePath, 'utf-8');
+            existingContent = await fs.promises.readFile(filePath, 'utf-8');
         }
 
         // 仅当内容不同才写入
         if (existingContent !== content) {
-            fs.writeFileSync(filePath, content, 'utf-8');
+            await fs.promises.writeFile(filePath, content, 'utf-8');
         }
 
         return { success: true, filePath };
@@ -301,7 +334,7 @@ ipcMain.handle('file:rename', async (_event: IpcMainInvokeEvent, payload: { oldP
     }
 
     try {
-        fs.renameSync(oldPath, newPath);
+        await fs.promises.rename(oldPath, newPath);
         return { success: true, filePath: newPath };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -319,7 +352,9 @@ ipcMain.handle('file:delete', async (_event: IpcMainInvokeEvent, filePath: strin
     } catch (error) {
         // 如果回收站失败，尝试物理删除
         try {
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+            if (fs.existsSync(filePath)) {
+                await fs.promises.unlink(filePath);
+            }
             return { success: true };
         } catch (e: any) {
             return { success: false, error: e.message };
@@ -441,10 +476,18 @@ app.whenReady().then(() => {
     createWindow();
     createMenu();
 
+    // 注册微信 IPC 处理器
+    registerWeChatHandlers();
+
+    if (mainWindow) {
+        mainWindow.maximize();
+    }
+
     // 延迟 3 秒检查更新，避免阻塞启动
     setTimeout(() => {
         checkForUpdates(mainWindow);
     }, 3000);
+
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {

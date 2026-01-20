@@ -469,6 +469,12 @@
   opacity: 0.8;
 }
 
+.btn-secondary.is-active {
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+  color: var(--accent-primary);
+  border-color: color-mix(in srgb, var(--accent-primary) 60%, transparent);
+}
+
 /* 图标按钮 */
 .btn-icon {
   display: flex;

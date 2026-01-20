@@ -1,18 +1,21 @@
 import type { CSSProperties } from "react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster } from "react-hot-toast";
 import { Header } from "./components/Header/Header";
 import { FileSidebar } from "./components/Sidebar/FileSidebar";
 import { MarkdownEditor } from "./components/Editor/MarkdownEditor";
 import { MarkdownPreview } from "./components/Preview/MarkdownPreview";
+import { PublishPanel } from "./components/Publish";
 import { useFileSystem } from "./hooks/useFileSystem";
 import { useMobileView } from "./hooks/useMobileView";
 import { MobileToolbar } from "./components/common/MobileToolbar";
 import { useEditorStore } from "./store/editorStore";
+import { usePublishStore } from "./store/publishStore";
 import "./styles/global.css";
 import "./App.css";
 
 import { useStorageContext } from "./storage/StorageContext";
+
 import { Loader2 } from "lucide-react";
 import { useHistoryStore } from "./store/historyStore";
 import { useFileStore } from "./store/fileStore";
@@ -62,6 +65,7 @@ function App() {
   const fileLoading = useFileStore((state) => state.isLoading);
   const { isMobile, activeView, setActiveView } = useMobileView();
   const copyToWechat = useEditorStore((state) => state.copyToWechat);
+  const { showPublishPanel, setShowPublishPanel } = usePublishStore();
   const [showThemePanel, setShowThemePanel] = useState(false);
 
   // 全局保存快捷键（统一监听器）
@@ -144,10 +148,32 @@ function App() {
   useEffect(() => {
     try {
       localStorage.setItem("wemd-show-history", String(showHistory));
-    } catch {
-      /* 忽略持久化错误 */
+    } catch (e) {
+      console.error("Failed to save history visibility:", e);
     }
   }, [showHistory]);
+
+  // 当发布侧边栏打开时，隐藏文件侧边栏；关闭时恢复
+  const savedHistoryStateRef = useRef<boolean | null>(null);
+  const wasPublishPanelOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (showPublishPanel && !wasPublishPanelOpenRef.current) {
+      // 首次打开发布面板时，保存当前状态并隐藏
+      wasPublishPanelOpenRef.current = true;
+      savedHistoryStateRef.current = showHistory;
+      if (showHistory) {
+        setShowHistory(false);
+      }
+    } else if (!showPublishPanel && wasPublishPanelOpenRef.current) {
+      // 关闭发布面板时，恢复之前的状态
+      wasPublishPanelOpenRef.current = false;
+      if (savedHistoryStateRef.current !== null) {
+        setShowHistory(savedHistoryStateRef.current);
+        savedHistoryStateRef.current = null;
+      }
+    }
+  }, [showPublishPanel]);
 
   useEffect(() => {
     if (showHistory) {
@@ -186,7 +212,12 @@ function App() {
   }
 
   return (
-    <div className="app" data-platform={platformName} data-mobile={isMobile}>
+    <div
+      className="app"
+      data-platform={platformName}
+      data-mobile={isMobile}
+      data-show-publish={showPublishPanel ? "true" : "false"}
+    >
       {/* 更新提示 Modal */}
       {updateInfo && (
         <Suspense fallback={null}>
@@ -255,7 +286,17 @@ function App() {
         <Header />
         <button
           className={`history-toggle ${showHistory ? "" : "is-collapsed"}`}
-          onClick={() => setShowHistory((prev) => !prev)}
+          onClick={() => {
+            if (!showHistory) {
+              if (showPublishPanel) {
+                savedHistoryStateRef.current = true;
+              }
+              setShowPublishPanel(false);
+              setShowHistory(true);
+              return;
+            }
+            setShowHistory(false);
+          }}
           aria-label={showHistory ? "隐藏列表" : "显示列表"}
         >
           <span className="sr-only">
@@ -339,6 +380,9 @@ function App() {
           onClose={() => setShowThemePanel(false)}
         />
       )}
+
+      {/* 发布侧边栏 */}
+      <PublishPanel />
     </div>
   );
 }

@@ -7,10 +7,19 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
-import { diskStorage, memoryStorage } from 'multer';
+import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { COSService } from '../services/cos.service';
-import { writeFileSync } from 'fs';
+import { createReadStream, promises as fsPromises } from 'fs';
+
+const uploadStorage = diskStorage({
+  destination: './uploads',
+  filename: (req, file, callback) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = extname(file.originalname);
+    callback(null, `${uniqueSuffix}${ext}`);
+  },
+});
 
 @Controller('upload')
 export class UploadController {
@@ -19,6 +28,7 @@ export class UploadController {
 
   constructor(private configService: ConfigService) {
     this.storageMode = this.configService.get('STORAGE_MODE', 'local');
+    fsPromises.mkdir('./uploads', { recursive: true }).catch(() => null);
 
     if (this.storageMode === 'cos') {
       const secretId = this.configService.get('COS_SECRET_ID');
@@ -42,7 +52,7 @@ export class UploadController {
   @Post()
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: memoryStorage(), // 使用内存存储以保留 buffer
+      storage: uploadStorage,
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|webp)$/)) {
           return callback(new BadRequestException('只支持图片文件'), false);
@@ -64,14 +74,14 @@ export class UploadController {
       'utf8',
     );
 
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = extname(file.originalname);
-    const filename = `${uniqueSuffix}${ext}`;
+    const filename = file.filename;
 
     // 如果使用 COS 存储
     if (this.storageMode === 'cos' && this.cosService) {
       try {
-        const result = await this.cosService.uploadFile(file.buffer, filename);
+        const stream = createReadStream(file.path);
+        const result = await this.cosService.uploadFile(stream, filename);
+        await fsPromises.unlink(file.path).catch(() => null);
         return {
           url: result.url,
           filename: originalName,
@@ -82,9 +92,6 @@ export class UploadController {
     }
 
     // 默认使用本地存储
-    const localPath = `./uploads/${filename}`;
-    writeFileSync(localPath, file.buffer);
-
     const url = `http://localhost:4000/uploads/${filename}`;
     return {
       url,

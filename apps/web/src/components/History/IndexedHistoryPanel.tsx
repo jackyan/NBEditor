@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, forwardRef } from "react";
+import { FixedSizeList, type ListChildComponentProps } from "react-window";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import {
@@ -15,11 +16,34 @@ import {
 import { useEditorStore } from "../../store/editorStore";
 import { useThemeStore } from "../../store/themeStore";
 import { useHistoryStore } from "../../store/historyStore";
-import { useUITheme } from "../../hooks/useUITheme";
 import { SidebarFooter } from "../Sidebar/SidebarFooter";
+import { useElementSize } from "../../hooks/useElementSize";
+import { perfFlags } from "../../config/perfFlags";
 import type { HistorySnapshot } from "../../store/historyStore";
 
-const PAGE_SIZE = 50;
+const HISTORY_ROW_HEIGHT = 84;
+const HISTORY_ROW_GAP = 12;
+
+const HistoryListOuter = forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div ref={ref} {...props} className={`history-list ${className || ""}`} />
+));
+HistoryListOuter.displayName = "HistoryListOuter";
+
+const HistoryListInner = forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, style, ...props }, ref) => (
+  <div
+    ref={ref}
+    {...props}
+    style={{ ...style, padding: "12px 20px 20px" }}
+    className={`history-list-inner ${className || ""}`}
+  />
+));
+HistoryListInner.displayName = "HistoryListInner";
 
 export function IndexedHistoryPanel() {
   const history = useHistoryStore((state) => state.history);
@@ -51,8 +75,7 @@ export function IndexedHistoryPanel() {
   }>({ top: 0, left: 0 });
   const [menuEntry, setMenuEntry] = useState<HistorySnapshot | null>(null);
 
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const listViewportRef = useRef<HTMLDivElement>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<HistorySnapshot | null>(
@@ -209,44 +232,87 @@ export function IndexedHistoryPanel() {
     );
   }, [history, keyword]);
 
-  const visibleHistory = useMemo(() => {
-    return filteredHistory.slice(0, visibleCount);
-  }, [filteredHistory, visibleCount]);
-
-  const hasMore = visibleCount < filteredHistory.length;
-
-  const loadMore = useCallback(() => {
-    if (hasMore) {
-      setVisibleCount((prev) =>
-        Math.min(prev + PAGE_SIZE, filteredHistory.length),
-      );
-    }
-  }, [hasMore, filteredHistory.length]);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore) {
-          loadMore();
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    if (loadMoreRef.current) {
-      observer.observe(loadMoreRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [hasMore, loadMore]);
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [filter]);
+  const listSize = useElementSize(listViewportRef);
+  const listHeight = listSize.height;
+  const listWidth = listSize.width || "100%";
+  const itemSize = HISTORY_ROW_HEIGHT + HISTORY_ROW_GAP;
+  const shouldVirtualize =
+    perfFlags.virtualizedHistory &&
+    listHeight > 0 &&
+    filteredHistory.length > 0;
+  const itemData = useMemo(
+    () => ({ items: filteredHistory }),
+    [filteredHistory],
+  );
 
   const hasEntries = filteredHistory.length > 0;
   // const uiTheme = useUITheme((state) => state.theme);
   // const logoSrc = uiTheme === "dark" ? "/favicon-light.svg" : "/favicon-dark.svg";
+
+  const renderHistoryItem = (entry: HistorySnapshot) => (
+    <div
+      className={`history-item ${activeId === entry.id ? "active" : ""}`}
+      onClick={() => handleRestore(entry)}
+    >
+      <div className="history-item-main">
+        <div className="history-title-block">
+          <span className="history-time">
+            {new Date(entry.savedAt).toLocaleString()}
+          </span>
+          {renamingId === entry.id ? (
+            <div
+              className="history-rename"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <input
+                value={tempTitle}
+                onChange={(e) => setTempTitle(e.target.value)}
+                autoFocus
+              />
+              <button onClick={() => confirmRename(entry)}>确认</button>
+              <button onClick={() => setRenamingId(null)}>取消</button>
+            </div>
+          ) : (
+            <span className="history-title">{entry.title || "未命名文章"}</span>
+          )}
+          <span className="history-theme">
+            {entry.themeName || "未命名主题"}
+          </span>
+        </div>
+        <div className="history-actions-menu-wrapper">
+          <button
+            className="history-action-trigger"
+            onClick={(e) => handleMenuToggle(e, entry)}
+            aria-label="操作菜单"
+          >
+            <MoreHorizontal size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderRow = ({
+    index,
+    style,
+    data,
+  }: ListChildComponentProps<{ items: HistorySnapshot[] }>) => {
+    const entry = data.items[index];
+    if (!entry) return null;
+    return (
+      <div
+        style={{
+          ...style,
+          paddingBottom: HISTORY_ROW_GAP,
+          boxSizing: "border-box",
+        }}
+      >
+        <div style={{ height: HISTORY_ROW_HEIGHT }}>
+          {renderHistoryItem(entry)}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -289,59 +355,28 @@ export function IndexedHistoryPanel() {
           </div>
         ) : (
           <div className="history-body">
-            <div className="history-list">
-              {visibleHistory.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`history-item ${activeId === entry.id ? "active" : ""}`}
-                  onClick={() => handleRestore(entry)}
+            <div className="history-list-viewport" ref={listViewportRef}>
+              {shouldVirtualize ? (
+                <FixedSizeList
+                  height={listHeight}
+                  width={listWidth}
+                  itemCount={filteredHistory.length}
+                  itemSize={itemSize}
+                  itemData={itemData}
+                  itemKey={(
+                    index: number,
+                    data: { items: HistorySnapshot[] },
+                  ) => data.items[index]?.id ?? index}
+                  outerElementType={HistoryListOuter}
+                  innerElementType={HistoryListInner}
                 >
-                  <div className="history-item-main">
-                    <div className="history-title-block">
-                      <span className="history-time">
-                        {new Date(entry.savedAt).toLocaleString()}
-                      </span>
-                      {renamingId === entry.id ? (
-                        <div
-                          className="history-rename"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            value={tempTitle}
-                            onChange={(e) => setTempTitle(e.target.value)}
-                            autoFocus
-                          />
-                          <button onClick={() => confirmRename(entry)}>
-                            确认
-                          </button>
-                          <button onClick={() => setRenamingId(null)}>
-                            取消
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="history-title">
-                          {entry.title || "未命名文章"}
-                        </span>
-                      )}
-                      <span className="history-theme">
-                        {entry.themeName || "未命名主题"}
-                      </span>
-                    </div>
-                    <div className="history-actions-menu-wrapper">
-                      <button
-                        className="history-action-trigger"
-                        onClick={(e) => handleMenuToggle(e, entry)}
-                        aria-label="操作菜单"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {hasMore && (
-                <div ref={loadMoreRef} className="history-load-more">
-                  <span>加载更多...</span>
+                  {renderRow}
+                </FixedSizeList>
+              ) : (
+                <div className="history-list history-list--static">
+                  {filteredHistory.map((entry) => (
+                    <div key={entry.id}>{renderHistoryItem(entry)}</div>
+                  ))}
                 </div>
               )}
             </div>

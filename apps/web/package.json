@@ -14,6 +14,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.956.0",
     "@babel/runtime": "^7.28.4",
+    "@ffmpeg/ffmpeg": "^0.12.6",
     "@codemirror/commands": "^6.10.1",
     "@codemirror/lang-markdown": "^6.5.0",
     "@codemirror/language": "^6.11.3",
@@ -26,7 +27,9 @@
     "codemirror": "^6.0.2",
     "cos-js-sdk-v5": "^1.10.1",
     "crypto-js": "^4.2.0",
+    "html2canvas": "^1.4.1",
     "idb": "^8.0.3",
+    "jspdf": "^2.5.2",
     "katex": "^0.16.27",
     "lucide-react": "^0.555.0",
     "mermaid": "^11.12.2",
@@ -34,6 +37,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.6.0",
+    "react-window": "^1.8.10",
     "tiny-oss": "^0.5.1",
     "zustand": "^5.0.8"
   },
@@ -45,6 +49,7 @@
     "@types/node": "^25.0.3",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/react-window": "^1.8.8",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.17.0",
     "eslint-plugin-react-hooks": "^5.0.0",

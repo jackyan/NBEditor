@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from "react";
-import { useEditorStore } from "../../store/editorStore";
+import { usePublishStore } from "../../store/publishStore";
 import "./Header.css";
 
 const ThemePanel = lazy(() =>
@@ -18,13 +18,14 @@ const ImageHostSettings = lazy(() =>
 import {
   Layers,
   Palette,
-  Send,
+  CloudUpload,
   ImageIcon,
   Sun,
   Moon,
   ChevronsUp,
   ChevronsDown,
 } from "lucide-react";
+
 import { useUITheme } from "../../hooks/useUITheme";
 import { useWindowControls } from "../../hooks/useWindowControls";
 import { Modal, FloatingToolbarButton } from "../common";
@@ -110,7 +111,7 @@ const WindowControls = ({ fixed = false }: { fixed?: boolean }) => {
 };
 
 export function Header() {
-  const { copyToWechat } = useEditorStore();
+  const { showPublishPanel, setShowPublishPanel } = usePublishStore();
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [showStorageModal, setShowStorageModal] = useState(false);
   const [showImageHostModal, setShowImageHostModal] = useState(false);
@@ -137,6 +138,18 @@ export function Header() {
       localStorage.setItem("wemd-header-autohide", String(autoHide));
     } catch {
       // 忽略存储不可用的场景（如隐私模式）
+    }
+  }, [autoHide]);
+
+  useEffect(() => {
+    const appRoot = document.querySelector(".app") as HTMLElement | null;
+    if (!appRoot) return;
+    if (autoHide) {
+      appRoot.style.setProperty("--app-header-height", "0px");
+      appRoot.style.setProperty("--app-header-offset", "0px");
+    } else {
+      appRoot.style.removeProperty("--app-header-height");
+      appRoot.style.removeProperty("--app-header-offset");
     }
   }, [autoHide]);
 
@@ -176,6 +189,12 @@ export function Header() {
             label={uiTheme === "dark" ? "亮色模式" : "暗色模式"}
             onClick={() => setTheme(uiTheme === "dark" ? "default" : "dark")}
           />
+          <FloatingToolbarButton
+            icon={<CloudUpload size={18} strokeWidth={2} />}
+            label="发布"
+            onClick={() => setShowPublishPanel(!showPublishPanel)}
+            highlight={showPublishPanel}
+          />
           {!isElectron && (
             <FloatingToolbarButton
               icon={<Layers size={18} strokeWidth={2} />}
@@ -192,12 +211,6 @@ export function Header() {
             icon={<Palette size={18} strokeWidth={2} />}
             label="主题管理"
             onClick={() => setShowThemePanel(true)}
-          />
-          <FloatingToolbarButton
-            icon={<Send size={18} strokeWidth={2} />}
-            label="复制到公众号"
-            onClick={copyToWechat}
-            primary
           />
         </div>
       )}
@@ -260,9 +273,12 @@ export function Header() {
               <span>主题管理</span>
             </button>
 
-            <button className="btn-primary" onClick={copyToWechat}>
-              <Send size={18} strokeWidth={2} />
-              <span>复制到公众号</span>
+            <button
+              className={`btn-secondary ${showPublishPanel ? "is-active" : ""}`}
+              onClick={() => setShowPublishPanel(!showPublishPanel)}
+            >
+              <CloudUpload size={18} strokeWidth={2} />
+              <span>发布</span>
             </button>
 
             <button
@@ -316,7 +332,7 @@ export function Header() {
             </div>
           }
         >
-          <ImageHostSettings />
+          <ImageHostSettings onClose={() => setShowImageHostModal(false)} />
         </Suspense>
       </Modal>
     </>

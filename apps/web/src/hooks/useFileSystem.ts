@@ -14,6 +14,8 @@ interface ElectronFileItem {
   updatedAt: string;
   size?: number;
   themeName?: string;
+  isDirectory?: boolean;
+  isMarkdown?: boolean;
 }
 
 interface ElectronAPI {
@@ -93,6 +95,28 @@ export function useFileSystem() {
 
   // 移除 useRef，直接使用 Store 中的全局状态
 
+  const updateFileEntry = useCallback(
+    (path: string, updates: Partial<FileItem>) => {
+      const currentFiles = useFileStore.getState().files;
+      const nextFiles = currentFiles.map((file) =>
+        file.path === path ? { ...file, ...updates } : file,
+      );
+      setFiles(nextFiles);
+    },
+    [setFiles],
+  );
+
+  const removeFileEntry = useCallback(
+    (path: string) => {
+      const currentFiles = useFileStore.getState().files;
+      const nextFiles = currentFiles.filter((file) => file.path !== path);
+      setFiles(nextFiles);
+    },
+    [setFiles],
+  );
+  const refreshTimerRef = useRef<number | null>(null);
+  const suppressRefreshUntilRef = useRef(0);
+
   // 仅保留 isCreating 作为本地防抖，防止UI快速点击，无需全局同步
   const isCreating = useRef<boolean>(false);
 
@@ -141,6 +165,11 @@ export function useFileSystem() {
             size: f.size ?? 0,
             createdAt: new Date(f.createdAt),
             updatedAt: new Date(f.updatedAt),
+            isDirectory: f.isDirectory ?? false,
+            isMarkdown:
+              typeof f.isMarkdown === "boolean"
+                ? f.isMarkdown
+                : f.name.endsWith(".md"),
           }));
           setFiles(mapped);
         }
@@ -156,6 +185,8 @@ export function useFileSystem() {
               createdAt: f.updatedAt ? new Date(f.updatedAt) : new Date(),
               updatedAt: f.updatedAt ? new Date(f.updatedAt) : new Date(),
               themeName: (f.meta?.themeName as string) || undefined,
+              isDirectory: false,
+              isMarkdown: f.name.endsWith(".md"),
             })),
           );
         } catch (error) {
@@ -167,6 +198,19 @@ export function useFileSystem() {
     // setFiles 是稳定引用，无需加入依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workspacePath, electron, adapter, storageReady],
+  );
+
+  const scheduleRefresh = useCallback(
+    (dir?: string) => {
+      if (refreshTimerRef.current) {
+        window.clearTimeout(refreshTimerRef.current);
+      }
+      refreshTimerRef.current = window.setTimeout(() => {
+        refreshTimerRef.current = null;
+        refreshFiles(dir);
+      }, 250);
+    },
+    [refreshFiles],
   );
 
   // 3. 选择工作区（对话框）
@@ -192,110 +236,134 @@ export function useFileSystem() {
       // 关键修复：在开始切换前立即设置全局 isRestoring，这会暂停所有组件(App/Sidebar)中的自动保存逻辑
       setIsRestoring(true);
 
-      // 获取最新的 isDirty 状态 (注意：isDirty 是 prop 传入的当前值，在 async 函数中可能陈旧)
-      // 最好直接从 store 获取最新 snapshot，但这里依赖闭包
-      // 由于 isRestoring 已被设为 true，自动保存已被阻断，我们可以安全地执行手动保存
-
       // 切换文件前保存当前文件的更改（包括主题）
-      // 注意：isDirty 可能在其他组件中更新，这里使用传入的 isDirty
-      // 但由于 openFile 可能在 isDirty 更新前触发，我们假设如果 store 说 dirty 就是 dirty
-      const currentIsDirty = useFileStore.getState().isDirty;
-      const currentCurrentFile = useFileStore.getState().currentFile;
+      // 不依赖 isDirty，直接比较 lastSavedContent，避免误判导致的频繁保存/卡顿
+      const {
+        currentFile: currentCurrentFile,
+        lastSavedContent: currentLastSavedContent,
+      } = useFileStore.getState();
 
-      if (currentCurrentFile && currentIsDirty) {
+      if (currentCurrentFile) {
         const { markdown: currentMarkdown } = useEditorStore.getState();
         const { themeId: currentTheme, themeName: currentThemeName } =
           useThemeStore.getState();
         const frontmatter = `---\ntheme: ${currentTheme}\nthemeName: ${currentThemeName}\n---\n`;
         const fullContent = frontmatter + "\n" + currentMarkdown;
 
-        if (electron) {
-          try {
-            const res = await electron.fs.saveFile({
-              filePath: currentCurrentFile.path,
-              content: fullContent,
-            });
-            if (res.success) {
-              setIsDirty(false);
+        if (fullContent === currentLastSavedContent) {
+          setIsDirty(false);
+        } else {
+          if (electron) {
+            try {
+              const res = await electron.fs.saveFile({
+                filePath: currentCurrentFile.path,
+                content: fullContent,
+              });
+              if (res.success) {
+                setIsDirty(false);
+                setLastSavedContent(fullContent);
+                setLastSavedAt(new Date());
+                updateFileEntry(currentCurrentFile.path, {
+                  updatedAt: new Date(),
+                  themeName: currentThemeName,
+                });
+                suppressRefreshUntilRef.current = Date.now() + 800;
+              } else {
+                console.error("切换前保存失败:", res.error);
+              }
+            } catch (e) {
+              console.error("切换前保存失败:", e);
+            }
+          } else if (adapter && storageReady) {
+            try {
+              await adapter.writeFile(currentCurrentFile.path, fullContent);
+              setIsDirty(false); // 保存成功后重置脏状态
               setLastSavedContent(fullContent);
               setLastSavedAt(new Date());
-              await refreshFiles();
-            } else {
-              console.error("切换前保存失败:", res.error);
+              // 局部更新文件元数据，避免全量扫描
+              updateFileEntry(currentCurrentFile.path, {
+                updatedAt: new Date(),
+                themeName: currentThemeName,
+              });
+              suppressRefreshUntilRef.current = Date.now() + 800;
+            } catch (e) {
+              console.error("切换前保存失败:", e);
             }
-          } catch (e) {
-            console.error("切换前保存失败:", e);
+          }
+        }
+      }
+
+      try {
+        let content = "";
+        let success = false;
+
+        if (electron) {
+          try {
+            const res = await electron.fs.readFile(file.path);
+            if (res.success && typeof res.content === "string") {
+              content = res.content;
+              success = true;
+            }
+          } catch (error) {
+            console.error("读取文件错误:", error);
           }
         } else if (adapter && storageReady) {
           try {
-            await adapter.writeFile(currentCurrentFile.path, fullContent);
-            setIsDirty(false); // 保存成功后重置脏状态
-            setLastSavedContent(fullContent);
-            setLastSavedAt(new Date());
-            // 刷新文件列表以更新 themeName 显示
-            await refreshFiles();
-          } catch (e) {
-            console.error("切换前保存失败:", e);
+            content = await adapter.readFile(file.path);
+            success = true;
+          } catch (error) {
+            console.error("读取文件错误:", error);
           }
         }
-      }
 
-      let content = "";
-      let success = false;
+        if (success) {
+          setCurrentFile(file);
 
-      if (electron) {
-        const res = await electron.fs.readFile(file.path);
-        if (res.success && typeof res.content === "string") {
-          content = res.content;
-          success = true;
-        }
-      } else if (adapter && storageReady) {
-        try {
-          content = await adapter.readFile(file.path);
-          success = true;
-        } catch (error) {
-          console.error("读取文件错误:", error);
-        }
-      }
+          // 解析 Frontmatter
+          const match = content.match(/^---\n([\s\S]*?)\n---/);
 
-      if (success) {
-        setCurrentFile(file);
+          if (match) {
+            const frontmatterRaw = match[1];
+            const body = content.slice(match[0].length).trimStart();
 
-        // 解析 Frontmatter
-        const match = content.match(/^---\n([\s\S]*?)\n---/);
+            // 简单的 YAML 解析器
+            const themeMatch = frontmatterRaw.match(/theme:\s*(.+)/);
+            const theme = themeMatch ? themeMatch[1].trim() : "default";
 
-        if (match) {
-          const frontmatterRaw = match[1];
-          const body = content.slice(match[0].length).trimStart();
+            setMarkdown(body);
+            useThemeStore.getState().selectTheme(theme);
 
-          // 简单的 YAML 解析器
-          const themeMatch = frontmatterRaw.match(/theme:\s*(.+)/);
-          const theme = themeMatch ? themeMatch[1].trim() : "default";
+            const { themeId: activeThemeId, themeName: activeThemeName } =
+              useThemeStore.getState();
+            const normalizedFrontmatter = `---\ntheme: ${activeThemeId}\nthemeName: ${activeThemeName}\n---\n`;
+            const normalizedContent = normalizedFrontmatter + "\n" + body;
 
-          setMarkdown(body);
-          useThemeStore.getState().selectTheme(theme);
-
-          // 更新全局 lastSavedContent，确保所有组件同步
-          setLastSavedContent(content);
-          setIsDirty(false); // 重置修改标记
+            // 更新全局 lastSavedContent，确保与自动保存逻辑一致
+            setLastSavedContent(normalizedContent);
+            setIsDirty(false); // 重置修改标记
+          } else {
+            setMarkdown(content);
+            // 没有 frontmatter 时重置为默认值
+            useThemeStore.getState().selectTheme("default");
+            const { themeId: activeThemeId, themeName: activeThemeName } =
+              useThemeStore.getState();
+            const normalizedFrontmatter = `---\ntheme: ${activeThemeId}\nthemeName: ${activeThemeName}\n---\n`;
+            const normalizedContent = normalizedFrontmatter + "\n" + content;
+            setLastSavedContent(normalizedContent); // 使用规范内容，避免误触发自动保存
+            setIsDirty(false); // 重置修改标记
+          }
         } else {
-          setMarkdown(content);
-          // 没有 frontmatter 时重置为默认值
-          useThemeStore.getState().selectTheme("default");
-          setLastSavedContent(content); // 保存完整内容
-          setIsDirty(false); // 重置修改标记
+          toast.error("无法读取文件");
         }
-      } else {
-        toast.error("无法读取文件");
+
+        // 保存最后打开的文件路径到 localStorage
+        localStorage.setItem(LAST_FILE_KEY, file.path);
+      } finally {
+        // 延迟重置 isRestoring，等待状态稳定
+        setTimeout(() => {
+          setIsRestoring(false);
+        }, 100);
       }
-
-      // 延迟重置 isRestoring，等待状态稳定
-      setTimeout(() => {
-        setIsRestoring(false);
-      }, 100);
-
-      // 保存最后打开的文件路径到 localStorage
-      localStorage.setItem(LAST_FILE_KEY, file.path);
     },
     // zustand setters 都是稳定引用无需加入依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -324,6 +392,8 @@ export function useFileSystem() {
             updatedAt: new Date(),
             size: 0,
             themeName: "默认主题",
+            isDirectory: false,
+            isMarkdown: true,
           };
           await openFile(newFile);
           toast.success("已创建新文章");
@@ -339,6 +409,8 @@ export function useFileSystem() {
           updatedAt: new Date(),
           size: initialContent.length,
           themeName: "默认主题",
+          isDirectory: false,
+          isMarkdown: true,
         };
         await openFile(newFile);
         toast.success("已创建新文章");
@@ -399,6 +471,11 @@ themeName: ${themeName}
         setLastSavedContent(fullContent); // 更新全局已保存内容
         setLastSavedAt(new Date()); // 记录保存时间
         setIsDirty(false); // 重置全局脏状态
+        updateFileEntry(currentFile.path, {
+          updatedAt: new Date(),
+          themeName,
+        });
+        suppressRefreshUntilRef.current = Date.now() + 800;
         if (showToast) toast.success("已保存");
       } else {
         toast.error("保存失败: " + errorMsg);
@@ -469,20 +546,49 @@ themeName: ${themeName}
 
       if (success) {
         toast.success("已删除");
-        await refreshFiles();
+        removeFileEntry(file.path);
         if (currentFile && currentFile.path === file.path) {
           setCurrentFile(null);
           setMarkdown(""); // 清空编辑器
           setIsDirty(false);
           setLastSavedContent("");
         }
+        suppressRefreshUntilRef.current = Date.now() + 1200;
       } else {
         toast.error("删除失败");
       }
     },
     // zustand setters 都是稳定引用无需加入依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [refreshFiles, currentFile, setMarkdown, electron, adapter, storageReady],
+    [
+      currentFile,
+      setMarkdown,
+      electron,
+      adapter,
+      storageReady,
+      removeFileEntry,
+    ],
+  );
+
+  const readFileContent = useCallback(
+    async (file: FileItem) => {
+      if (!file) return null;
+      if (electron) {
+        const res = await electron.fs.readFile(file.path);
+        return res.success && typeof res.content === "string"
+          ? res.content
+          : null;
+      }
+      if (adapter && storageReady) {
+        try {
+          return await adapter.readFile(file.path);
+        } catch (error) {
+          console.error("读取文件错误:", error);
+        }
+      }
+      return null;
+    },
+    [electron, adapter, storageReady],
   );
 
   // --- 副作用 Effects ---
@@ -541,10 +647,14 @@ themeName: ${themeName}
   useEffect(() => {
     if (!electron) return;
     const handler = electron.fs.onRefresh(() => {
-      refreshFiles();
+      const now = Date.now();
+      if (now < suppressRefreshUntilRef.current) {
+        return;
+      }
+      scheduleRefresh();
     });
     return () => electron.fs.removeRefreshListener(handler);
-  }, [refreshFiles, electron]);
+  }, [scheduleRefresh, electron]);
 
   // 菜单事件（Electron）
   useEffect(() => {
@@ -619,5 +729,6 @@ themeName: ${themeName}
     saveFile,
     renameFile,
     deleteFile,
+    readFileContent,
   };
 }

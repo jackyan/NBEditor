@@ -1,8 +1,11 @@
 import { spawn } from 'child_process';
 import http from 'http';
 
+// Ensure Electron does not run in Node-only mode.
+delete process.env.ELECTRON_RUN_AS_NODE;
+
 function run(command, args) {
-  const child = spawn(command, args, { stdio: 'inherit', shell: true });
+  const child = spawn(command, args, { stdio: 'inherit', shell: true, env: process.env });
   child.on('exit', (code) => {
     if (code !== 0) {
       console.error(`Command ${command} ${args.join(' ')} exited with code ${code}`);

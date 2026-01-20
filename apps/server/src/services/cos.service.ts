@@ -25,7 +25,7 @@ export class COSService {
   }
 
   async uploadFile(
-    file: Buffer,
+    file: Buffer | NodeJS.ReadableStream,
     filename: string,
   ): Promise<{ url: string; key: string }> {
     const key = `images/${filename}`;

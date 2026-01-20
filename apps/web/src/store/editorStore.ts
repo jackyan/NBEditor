@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { useThemeStore } from "./themeStore";
 import { copyToWechat as execCopyToWechat } from "../services/wechatCopyService";
+import { copyToToutiao as execCopyToToutiao } from "../services/toutiaoCopyService";
 
 export interface ResetOptions {
   markdown?: string;
@@ -13,6 +14,9 @@ export interface ResetOptions {
 interface EditorStore {
   markdown: string;
   setMarkdown: (markdown: string) => void;
+
+  previewPlatform: "wechat" | "toutiao";
+  setPreviewPlatform: (platform: "wechat" | "toutiao") => void;
 
   lastAutoSavedAt: Date | null;
   isEditing: boolean;
@@ -26,6 +30,7 @@ interface EditorStore {
 
   resetDocument: (options?: ResetOptions) => void;
   copyToWechat: () => void;
+  copyToToutiao: () => void;
 }
 
 export const defaultMarkdown = `# 欢迎使用 WeMD
@@ -142,6 +147,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   markdown: defaultMarkdown,
   setMarkdown: (markdown) => set({ markdown, isEditing: true }),
 
+  previewPlatform: "wechat",
+  setPreviewPlatform: (platform) => set({ previewPlatform: platform }),
+
   // 编辑状态跟踪
   lastAutoSavedAt: null,
   isEditing: false,
@@ -184,6 +192,17 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
     try {
       await execCopyToWechat(markdown, css);
+    } catch (error) {
+      console.error("复制失败:", error);
+    }
+  },
+  copyToToutiao: async () => {
+    const { markdown } = get();
+    const themeStore = useThemeStore.getState();
+    const css = themeStore.getThemeCSS(themeStore.themeId);
+
+    try {
+      await execCopyToToutiao(markdown, css);
     } catch (error) {
       console.error("复制失败:", error);
     }

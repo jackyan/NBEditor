@@ -31,7 +31,12 @@ import {
 import toast from "react-hot-toast";
 
 import { ImageHostManager } from "../../services/image/ImageUploader";
-import type { ImageHostConfig } from "../../services/image/ImageUploader";
+import {
+  formatBytes,
+  getImageHostConfig,
+  MAX_WECHAT_IMAGE_BYTES,
+  prepareImageForUpload,
+} from "../../services/image/imageProcessing";
 import { setLinkToFootnoteEnabled } from "./ToolbarState";
 import "./Toolbar.css";
 
@@ -334,46 +339,60 @@ export function Toolbar({ onInsert }: ToolbarProps) {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
-    // 验证文件类型
-    if (!file.type.startsWith("image/")) {
-      toast.error("请选择图片文件");
-      return;
-    }
-
-    // 验证文件大小（最大 2MB，微信公众号限制）
-    if (file.size > 2 * 1024 * 1024) {
-      const sizeMB = (file.size / 1024 / 1024).toFixed(1);
-      toast.error(
-        `请压缩图片后再试，公众号不支持超过 2MB 的图片外链(当前 ${sizeMB}MB)`,
-        { duration: 4000 },
-      );
-      return;
-    }
+    const sizeSummary = files
+      .map((file) => `${file.name} (${formatBytes(file.size)})`)
+      .join("、");
+    toast(`已选择 ${files.length} 张图片：${sizeSummary}`, {
+      duration: 4000,
+    });
 
     setUploading(true);
     try {
-      // 获取图床配置
-      const configStr = localStorage.getItem("imageHostConfig");
-      const config: ImageHostConfig = configStr
-        ? JSON.parse(configStr)
-        : { type: "official" };
-
-      // 上传图片
+      const config = getImageHostConfig();
       const manager = new ImageHostManager(config);
-      const url = await manager.upload(file);
+      const insertBlocks: string[] = [];
+      const notes: string[] = [];
 
-      // 插入 Markdown
-      onInsert("![", `](${url})`, file.name.replace(/\.[^/.]+$/, ""));
-      toast.success("图片上传成功");
-    } catch (error) {
-      console.error("图片上传失败:", error);
-      toast.error(error instanceof Error ? error.message : "图片上传失败");
+      for (const file of files) {
+        try {
+          const prepared = await prepareImageForUpload(
+            file,
+            config,
+            MAX_WECHAT_IMAGE_BYTES,
+          );
+          if (prepared.note) {
+            notes.push(`${file.name}: ${prepared.note}`);
+          }
+          const url = await manager.upload(prepared.file);
+          const alt = file.name.replace(/\.[^/.]+$/, "");
+          insertBlocks.push(
+            prepared.insertAsVideo
+              ? `<video src="${url}" controls></video>`
+              : `![${alt}](${url})`,
+          );
+        } catch (error) {
+          const baseMessage =
+            error instanceof Error ? error.message : "图片上传失败";
+          const meta = `${file.name} (${file.type || "unknown"}, ${formatBytes(
+            file.size,
+          )})`;
+          toast.error(`${baseMessage}\n${meta}`);
+        }
+      }
+
+      if (insertBlocks.length > 0) {
+        onInsert("", "", insertBlocks.join("\n\n"));
+        toast.success("图片上传成功");
+      }
+
+      if (notes.length > 0) {
+        toast(notes.join("\n"), { duration: 5000 });
+      }
     } finally {
       setUploading(false);
-      // 清空 input，允许重复上传同一文件
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -499,7 +518,8 @@ export function Toolbar({ onInsert }: ToolbarProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg,image/gif"
+        multiple
         onChange={handleFileChange}
         style={{ display: "none" }}
       />

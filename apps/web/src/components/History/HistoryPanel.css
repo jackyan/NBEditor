@@ -130,19 +130,31 @@
   flex-direction: column;
 }
 
-.history-list {
+.history-list-viewport {
   flex: 1;
+  min-height: 0;
+}
+
+.history-list {
+  height: 100%;
+  width: 100%;
   overflow-y: auto;
-  padding: 12px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   /* 移除灰色背景 */
   background: transparent;
   /* 底部圆角与容器匹配 */
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
 
+.history-list--static {
+  padding: 12px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-list-inner {
+  box-sizing: border-box;
+}
 .history-item {
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
@@ -154,6 +166,8 @@
   gap: 8px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .history-item:hover {

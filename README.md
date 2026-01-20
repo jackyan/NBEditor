@@ -130,6 +130,15 @@ pnpm --filter wemd-electron run build:mac  # macOS
 pnpm --filter wemd-electron run build:win  # Windows
 ```
 
+### 性能特性开关（可选）
+
+以下开关用于排查 Worker/虚拟化相关问题，可写入 `apps/web/.env`：
+
+- `VITE_PREVIEW_WORKER=false`：关闭预览解析 Worker
+- `VITE_PUBLISH_IMAGE_WORKER=false`：关闭发布图片处理 Worker
+- `VITE_VIRTUALIZE_FILE_TREE=false`：关闭文件树虚拟化
+- `VITE_VIRTUALIZE_HISTORY=false`：关闭历史列表虚拟化
+
 ---
 
 ## 📁 项目结构
@@ -145,6 +154,14 @@ WeMD/
 ├── templates/      # 主题 CSS 模板
 └── turbo.json      # Turborepo 配置
 ```
+
+---
+
+## 📌 阶段性变更汇总
+
+本项目的阶段性功能与架构调整记录请见：
+
+- `PROJECT_STAGE_SUMMARY.md`
 
 ---
 

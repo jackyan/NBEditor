@@ -5,6 +5,8 @@ export interface FileItem {
   updatedAt: Date;
   size: number;
   themeName?: string;
+  isDirectory?: boolean;
+  isMarkdown?: boolean;
 }
 
 export interface FileStoreState {

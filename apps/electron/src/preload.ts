@@ -48,6 +48,53 @@ contextBridge.exposeInMainWorld('electron', {
         }
     },
 
+    // 微信公众号相关
+    wechat: {
+        hasConfig: () => ipcRenderer.invoke('wechat:hasConfig'),
+        saveConfig: (config: { appId: string; appSecret: string }) =>
+            ipcRenderer.invoke('wechat:saveConfig', config),
+        getConfig: () => ipcRenderer.invoke('wechat:getConfig'),
+        deleteConfig: () => ipcRenderer.invoke('wechat:deleteConfig'),
+        verifyConfig: () => ipcRenderer.invoke('wechat:verifyConfig'),
+        uploadCover: (buffer: Buffer, filename: string) =>
+            ipcRenderer.invoke('wechat:uploadCover', buffer, filename),
+        uploadArticleImages: (images: Array<{ id: string; filename: string; dataUrl: string }>) =>
+            ipcRenderer.invoke('wechat:uploadArticleImages', images),
+        fetchImageAsDataUrl: (url: string) =>
+            ipcRenderer.invoke('wechat:fetchImageAsDataUrl', url),
+        createDraft: (data: {
+            title: string;
+            author: string;
+            digest: string;
+            content: string;
+            contentSourceUrl?: string;
+            thumbMediaId: string;
+        }) => ipcRenderer.invoke('wechat:createDraft', data),
+        getDraft: (mediaId: string) => ipcRenderer.invoke('wechat:getDraft', mediaId),
+        updateDraft: (data: { mediaId: string; index: number; article: any }) =>
+            ipcRenderer.invoke('wechat:updateDraft', data),
+        deleteDraft: (mediaId: string) => ipcRenderer.invoke('wechat:deleteDraft', mediaId),
+        publishDraft: (mediaId: string) =>
+            ipcRenderer.invoke('wechat:publishDraft', mediaId),
+        getPublishStatus: (publishId: string) =>
+            ipcRenderer.invoke('wechat:getPublishStatus', publishId),
+        getPublishedList: (offset?: number, count?: number) =>
+            ipcRenderer.invoke('wechat:getPublishedList', offset, count),
+        deletePublished: (data: { articleId: string; index?: number }) =>
+            ipcRenderer.invoke('wechat:deletePublished', data),
+        getDraftList: (offset?: number, count?: number) =>
+            ipcRenderer.invoke('wechat:getDraftList', offset, count),
+        // 群发消息给所有关注者
+        massSend: (data: {
+            title: string;
+            author: string;
+            digest: string;
+            content: string;
+            contentSourceUrl?: string;
+            thumbMediaId: string;
+        }) => ipcRenderer.invoke('wechat:massSend', data),
+    },
+
     // 窗口控制 (用于 Windows 自定义标题栏)
     window: {
         minimize: () => ipcRenderer.invoke('window:minimize'),
@@ -58,6 +105,8 @@ contextBridge.exposeInMainWorld('electron', {
 
     // 更新相关
     update: {
+
+
         onUpdateAvailable: (callback: (data: {
             latestVersion: string;
             currentVersion: string;
