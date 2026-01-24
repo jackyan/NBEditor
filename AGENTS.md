@@ -52,3 +52,29 @@ pnpm --filter @wemd/web test
 - When changing `packages/core`, rebuild it if the consumer isn't auto-reloading: `pnpm --filter @wemd/core build`.
 - Keep web-specific changes under `apps/web` and Electron main/packaging under `apps/electron`.
 - For server API changes, check `apps/server/src` and update tests if applicable (`pnpm --filter @wemd/server test`).
+- Prefer compatibility/adapter layers over editing core modules directly. Only change core logic when an adapter cannot meet requirements.
+
+## High-Conflict Files (Keep Adapter-First)
+
+- `apps/electron/src/main.ts`
+- `apps/electron/src/preload.ts`
+- `apps/web/src/components/Sidebar/FileSidebar.tsx`
+- `apps/web/src/components/Sidebar/FileSidebar.css`
+- `apps/web/src/hooks/useFileSystem.ts`
+- `apps/web/src/components/Preview/MarkdownPreview.tsx`
+- `apps/web/src/components/Preview/MarkdownPreview.css`
+- `apps/web/src/components/History/FileSystemHistory.tsx`
+- `apps/web/src/store/fileTypes.ts`
+- `apps/web/src/types/electron.d.ts`
+- `apps/web/src/index.css`
+
+## Change Decision Principles
+
+1. New features should land in adapters/new modules first, then low-conflict modules, and lastly in high-conflict core modules.
+2. Core modules allow only necessary, minimal edits; if an adapter can work, do not change core.
+3. Compatibility priority: safety/consistency > missing functionality > performance > UI/visual changes.
+4. If multiple approaches exist, choose the one with fewer changes that is easier to merge and rollback.
+5. New dependencies require a clear benefit and alternative evaluation; prefer reusing existing capabilities.
+6. Changes touching high-conflict files must state whether an adapter could replace them and note merge risk.
+7. For significant changes, record: goal, edits, conflict risk, and compatibility follow-up.
+8. Sync upstream updates promptly; do not accumulate multiple versions before merging.
