@@ -1,15 +1,12 @@
 .file-sidebar {
   height: 100%;
-  /* 移除白色背景，让父容器的毛玻璃透出来 */
   background: transparent;
-  /* 移除边框，使用父容器的边框 */
   border: none;
   box-shadow: none;
   display: flex;
   flex-direction: column;
-  overflow: visible;
+  overflow: hidden;
   user-select: none;
-  --fs-row-height: 26px;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
@@ -19,16 +16,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--panel-header-padding-x);
+  padding: 20px 24px 16px;
   border-bottom: var(--border-width) solid var(--border-light);
-  height: var(--panel-header-height);
 }
 
 .fs-workspace-info {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
   cursor: pointer;
@@ -69,6 +65,20 @@
   justify-content: center;
 }
 
+.fs-tooltip {
+  position: fixed;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10000;
+}
+
 .fs-btn-icon-only {
   width: 28px;
   height: 28px;
@@ -81,14 +91,12 @@
 }
 
 .fs-search {
-  padding: 8px 14px 6px;
-  box-sizing: border-box;
+  padding: 12px 24px 4px;
 }
 
 .fs-search-wrapper {
   position: relative;
   width: 100%;
-  box-sizing: border-box;
 }
 
 .fs-search-icon {
@@ -104,8 +112,8 @@
   width: 100%;
   border: var(--border-width) solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 6px 36px 6px 32px;
-  font-size: 12px;
+  padding: 10px 16px 10px 36px;
+  font-size: 13px;
   background: color-mix(in srgb, var(--bg-primary) 85%, transparent);
   transition: all 0.2s ease;
   backdrop-filter: blur(4px);
@@ -120,67 +128,6 @@
     color-mix(in srgb, var(--accent-primary) 25%, transparent);
 }
 
-.fs-sort-button {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.fs-sort-button:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.fs-sort-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  width: 200px;
-  background: var(--bg-primary);
-  border: var(--border-width) solid var(--border-light);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: var(--shadow-md);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 20;
-}
-
-.fs-sort-menu button {
-  border: none;
-  background: transparent;
-  padding: 8px 10px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--text-primary);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.fs-sort-menu button:hover {
-  background: var(--bg-hover);
-}
-
-.fs-sort-menu button.active {
-  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
-  color: var(--accent-primary);
-}
-
 .fs-body {
   flex: 1;
   overflow: hidden;
@@ -188,88 +135,74 @@
   flex-direction: column;
 }
 
-.fs-list-viewport {
-  flex: 1;
-  min-height: 0;
-}
-
 .fs-list {
-  height: 100%;
-  width: 100%;
+  flex: 1;
   overflow-y: auto;
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   background: transparent;
-  /* 底部圆角与容器匹配 */
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
 
-.fs-list--static {
-  padding: 2px 14px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.fs-list--static > * {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.fs-list-inner {
-  box-sizing: border-box;
-}
-
 .fs-item {
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-primary) 80%, transparent);
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
-  width: 100%;
-  box-sizing: border-box;
-  position: relative;
-  min-height: var(--fs-row-height);
+  transition: all 0.15s ease;
 }
 
 .fs-item:hover {
-  background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .fs-item.active {
-  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
-  border-left: 2px solid var(--accent-primary);
+  background: var(--bg-primary);
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  box-shadow: var(--shadow-md);
+}
+
+.fs-item.dragging {
+  opacity: 0.6;
+}
+
+.fs-folder.dragging {
+  opacity: 0.6;
 }
 
 .fs-item-main {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  min-height: var(--fs-row-height);
 }
 
 .fs-title-block {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
   flex: 1;
   min-width: 0;
-  padding-right: 24px;
 }
 
 .fs-time {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-tertiary);
 }
 
 .fs-title {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.1;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -277,119 +210,22 @@
   flex-shrink: 0;
 }
 
-.fs-item--disabled {
-  opacity: 0.6;
-}
-
-.fs-path {
-  font-size: 11px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fs-folder {
+.fs-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px;
-  border-radius: 0;
-  cursor: pointer;
-  color: var(--text-secondary);
-  background: transparent;
-  transition: all 0.2s ease;
-  width: 100%;
-  box-sizing: border-box;
-  position: relative;
-  min-height: var(--fs-row-height);
+  gap: 4px;
 }
 
-.fs-folder:hover {
-  background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
-  color: var(--text-primary);
-}
-
-.fs-folder-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-}
-
-.fs-folder-toggle svg {
-  width: 16px;
-  height: 16px;
-}
-
-.fs-folder svg {
-  color: #6f7b91;
-}
-
-.fs-folder-icon,
-.fs-file-icon {
-  width: 18px;
-  height: 14px;
-  flex-shrink: 0;
-  color: #6f7b91;
-}
-
-.fs-folder-icon {
-  transform: scaleX(1.08) scaleY(0.9);
-}
-
-.fs-file-icon {
+.fs-meta-separator {
   color: var(--text-tertiary);
-}
-
-.fs-file-spacer {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.fs-file-icon--md {
-  color: #3b82f6;
-}
-
-.fs-file-icon--txt {
-  color: #6b7280;
-}
-
-.fs-file-icon--json {
-  color: #f59e0b;
-}
-
-.fs-file-icon--img {
-  color: #10b981;
-}
-
-.fs-file-icon--other {
-  color: var(--text-tertiary);
-}
-
-.fs-folder-name {
-  font-size: 13px;
-  font-weight: 400;
-  color: inherit;
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.fs-folder-toggle {
-  color: var(--text-secondary);
+  font-size: 10px;
 }
 
 .fs-theme-info {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--accent-primary);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 /* Rename UI - Web Style */
@@ -439,8 +275,8 @@
 
 .fs-action-trigger {
   border: none;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-tertiary);
@@ -453,47 +289,7 @@
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.fs-tooltip {
-  position: fixed;
-  margin-top: 0;
-  max-width: min(90vw, 960px);
-  width: max-content;
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  border: var(--border-width) solid var(--border-light);
-  box-shadow: var(--shadow-sm);
-  z-index: 2000;
-  white-space: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  pointer-events: none;
-}
-
-.fs-tooltip-path {
-  font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  word-break: normal;
-  overflow-wrap: normal;
-}
-
-.fs-tooltip-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fs-tooltip-date {
-  font-size: 11px;
-  color: var(--text-tertiary);
-  flex-shrink: 0;
+  margin-top: 4px;
 }
 
 .fs-item:hover .fs-action-trigger,
@@ -690,3 +486,260 @@
   border-color: var(--error);
   box-shadow: 0 8px 16px color-mix(in srgb, var(--error) 24%, transparent);
 }
+
+/* ========================================
+   文件夹样式
+   ======================================== */
+.fs-folder-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.fs-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fs-folder.drop-target {
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--accent-primary) 45%, transparent);
+  color: var(--accent-primary);
+}
+
+.fs-folder:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.fs-folder.active {
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  color: var(--accent-primary);
+}
+
+.fs-folder-icon {
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.fs-folder-icon.expanded {
+  transform: rotate(90deg);
+}
+
+.fs-folder-type-icon {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.fs-folder-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-folder-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  background: var(--bg-tertiary);
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+}
+
+/* ========================================
+   文件树结构线 (Tree View Guides)
+   ======================================== */
+.file-sidebar {
+  --tree-indent: 24px;
+  --tree-line-x: 10px;
+  --tree-line-color: color-mix(in srgb, var(--text-tertiary) 26%, transparent);
+  --tree-line-dot: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+  --tree-line-active: color-mix(
+    in srgb,
+    var(--accent-primary) 55%,
+    transparent
+  );
+}
+
+.fs-folder-children {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: var(--tree-indent);
+  padding-top: 6px;
+  margin: 0;
+  overflow: visible;
+}
+
+.fs-folder-children::before {
+  content: "";
+  position: absolute;
+  left: var(--tree-line-x);
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--tree-line-color) 10px,
+    var(--tree-line-color) calc(100% - 10px),
+    transparent
+  );
+  border-radius: 999px;
+}
+
+.fs-folder-children .fs-item,
+.fs-folder-children .fs-folder {
+  position: relative;
+}
+
+.fs-folder-children .fs-item::before,
+.fs-folder-children .fs-folder::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--tree-line-x) - var(--tree-indent));
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--tree-line-dot);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+  transform: translateX(-50%);
+}
+
+.fs-folder-children .fs-item::before {
+  top: 20px;
+  transform: translate(-50%, -50%);
+}
+
+.fs-folder-children .fs-folder::before {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.fs-folder-children .fs-item:hover::before,
+.fs-folder-children .fs-folder:hover::before {
+  background-color: var(--tree-line-active);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--tree-line-active) 25%, transparent);
+}
+
+/* 修复 Item 样式，去除多余的 border/margin */
+.fs-item,
+.fs-folder {
+  border: 1px solid transparent;
+  /* 预留边框空间防止抖动 */
+}
+
+/* 为 Item 和 Folder Wrapper 增加间距 */
+.fs-item,
+.fs-folder-wrapper {
+  margin-bottom: 6px;
+}
+
+.fs-item {
+  padding: 10px 12px;
+  /* 稍微减小高度，配合 margin */
+}
+
+.fs-folder {
+  padding: 10px 12px;
+}
+
+/* 子菜单样式 - 保持不变 */
+.fs-context-menu .has-submenu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ...rest of the file... */
+.submenu-arrow {
+  margin-left: auto;
+  opacity: 0.5;
+}
+
+.fs-submenu {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  background: var(--bg-primary);
+  border: var(--border-width) solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  min-width: 160px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  animation: fs-menu-fade 0.15s ease-out;
+}
+
+.fs-submenu button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+  white-space: nowrap;
+}
+
+.fs-submenu button:hover {
+  background: var(--bg-hover);
+  color: var(--accent-primary);
+}
+
+/* 新建文件夹输入框 */
+.fs-new-folder-input {
+  width: 100%;
+  border: var(--border-width) solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 14px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  outline: none;
+  margin-bottom: 16px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.fs-new-folder-input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--accent-primary) 25%, transparent);
+}
+
+/* Primary 按钮样式 */
+.fs-confirm-actions .btn-primary {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: white;
+}
+
+.fs-confirm-actions .btn-primary:hover {
+  background: color-mix(in srgb, var(--accent-primary) 85%, black);
+  border-color: color-mix(in srgb, var(--accent-primary) 85%, black);
+}
+/* NOTE: Prefer compatibility/adapter layers over core changes when possible. */
