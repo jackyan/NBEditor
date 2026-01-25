@@ -60,12 +60,14 @@
 
 .preview-container {
   flex: 1;
-  overflow: auto;
-  padding: 24px;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 24px 0;
 }
 
 .preview-content {
-  max-width: 800px;
+  width: 402px;
+  flex-shrink: 0;
   margin: 0 auto;
   background: var(--bg-primary);
   padding: 40px;

@@ -461,7 +461,18 @@ export function MarkdownPreview() {
           </button>
         </div>
       </div>
-      <div className="preview-container" ref={scrollContainerRef}>
+      <div
+        className="preview-container"
+        ref={scrollContainerRef}
+        onClick={(e) => {
+          const target = e.target as HTMLElement;
+          const link = target.closest("a");
+          if (link && link.href && window.electron?.shell?.openExternal) {
+            e.preventDefault();
+            window.electron.shell.openExternal(link.href);
+          }
+        }}
+      >
         <div className="preview-content">
           <style
             dangerouslySetInnerHTML={{

@@ -16,10 +16,7 @@ interface ElectronAPI {
     readFile: (
       filePath: string,
     ) => Promise<{ success: boolean; content?: string; error?: string }>;
-    createFile: (payload: {
-      filename?: string;
-      content?: string;
-    }) => Promise<{
+    createFile: (payload: { filename?: string; content?: string }) => Promise<{
       success: boolean;
       filePath?: string;
       filename?: string;
@@ -37,6 +34,30 @@ interface ElectronAPI {
       filePath: string,
     ) => Promise<{ success: boolean; error?: string }>;
     revealInFinder: (filePath: string) => Promise<void>;
+    createFolder: (folderName: string) => Promise<{
+      success: boolean;
+      path?: string;
+      name?: string;
+      error?: string;
+    }>;
+    moveFile: (payload: {
+      filePath: string;
+      targetFolder: string;
+    }) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+    inspectFolder: (
+      folderPath: string,
+    ) => Promise<{ success: boolean; entries?: string[]; error?: string }>;
+    deleteFolder: (
+      payload: string | { folderPath: string; recursive?: boolean },
+    ) => Promise<{ success: boolean; error?: string }>;
+    renameFolder: (payload: {
+      folderPath: string;
+      newName: string;
+    }) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+    moveFolder: (payload: {
+      folderPath: string;
+      targetFolder: string;
+    }) => Promise<{ success: boolean; newPath?: string; error?: string }>;
     onRefresh: (callback: () => void) => unknown;
     removeRefreshListener: (handler: unknown) => void;
     onMenuNewFile: (callback: () => void) => unknown;
@@ -199,6 +220,9 @@ interface ElectronAPI {
     ) => unknown;
     onUpdateError: (callback: () => void) => unknown;
     removeUpdateListener: (handler: unknown) => void;
+  };
+  shell?: {
+    openExternal: (url: string) => Promise<void>;
   };
 }
 
