@@ -68,6 +68,24 @@ pnpm --filter @wemd/web test
 - `apps/web/src/types/electron.d.ts`
 - `apps/web/src/index.css`
 
+## Merge Order Best Practice (Reusable)
+
+**Goal:** maximize upstream sync with minimal conflict by keeping high-conflict files thin.
+
+**Order (low → high risk):**
+
+1. Docs & GitHub config
+2. Scripts, tooling, lockfiles
+3. Server & standalone packages
+4. Electron entry/IPC
+5. Web entry & global state
+6. Editor/Preview/FileSystem core UX
+7. Publish/Upload flows & global styles
+
+**Adapter-first rule:** new functionality should live in adapters/services first; high-conflict files only do wiring.
+
+**When adding conflict notes:** record goal, adapter location, merge risk, and follow-up.
+
 ## Change Decision Principles
 
 1. New features should land in adapters/new modules first, then low-conflict modules, and lastly in high-conflict core modules.
