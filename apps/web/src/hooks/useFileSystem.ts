@@ -248,20 +248,47 @@ export function useFileSystem() {
 
   const updateFileEntry = useCallback(
     (path: string, updates: Partial<FileItem>) => {
+      const applyUpdate = (items: TreeItem[]): TreeItem[] =>
+        items.map((item) => {
+          if (item.isDirectory) {
+            return {
+              ...item,
+              children: applyUpdate(item.children),
+            };
+          }
+          if (item.path === path) {
+            return {
+              ...item,
+              ...updates,
+              isDirectory: false,
+            };
+          }
+          return item;
+        });
       const currentFiles = useFileStore.getState().files;
-      const nextFiles = currentFiles.map((file) =>
-        file.path === path ? { ...file, ...updates } : file,
-      );
-      setFiles(nextFiles);
+      setFiles(applyUpdate(currentFiles));
     },
     [setFiles],
   );
 
   const removeFileEntry = useCallback(
     (path: string) => {
+      const removeFromTree = (items: TreeItem[]): TreeItem[] =>
+        items
+          .map((item) => {
+            if (item.isDirectory) {
+              return {
+                ...item,
+                children: removeFromTree(item.children),
+              };
+            }
+            return item;
+          })
+          .filter(
+            (item) => !(item.isDirectory === false && item.path === path),
+          );
       const currentFiles = useFileStore.getState().files;
-      const nextFiles = currentFiles.filter((file) => file.path !== path);
-      setFiles(nextFiles);
+      setFiles(removeFromTree(currentFiles));
     },
     [setFiles],
   );
@@ -312,21 +339,13 @@ export function useFileSystem() {
         const res = await electron.fs.listFiles(target);
         if (res.success && res.files) {
           const treeItems = convertToTreeItems(res.files);
-          const flatFiles = flattenFiles(treeItems).map((file) => ({
-            ...file,
-            isMarkdown: file.isMarkdown ?? file.name.endsWith(".md"),
-          }));
-          setFiles(flatFiles);
+          setFiles(treeItems);
         }
       } else if (adapter && storageReady) {
         try {
           const rawFiles = await adapter.listFiles();
           const treeItems = convertAdapterFilesToTreeItems(rawFiles);
-          const flatFiles = flattenFiles(treeItems).map((file) => ({
-            ...file,
-            isMarkdown: file.isMarkdown ?? file.name.endsWith(".md"),
-          }));
-          setFiles(flatFiles);
+          setFiles(treeItems);
         } catch (error) {
           console.error("加载文件列表失败:", error);
           toast.error("无法加载文件列表");
@@ -530,7 +549,7 @@ export function useFileSystem() {
           });
           if (res.success && res.filePath) {
             await refreshFiles();
-            const newFile = {
+            const newFile: FileItem = {
               name: res.filename!,
               path: res.filePath!,
               createdAt: new Date(),
@@ -546,7 +565,7 @@ export function useFileSystem() {
           const targetPath = joinPath(folderPath, filename);
           await adapter.writeFile(targetPath, initialContent);
           await refreshFiles();
-          const newFile = {
+          const newFile: FileItem = {
             name: filename,
             path: targetPath,
             createdAt: new Date(),

@@ -215,16 +215,21 @@ const buildFileTree = (
 
 export function FileSidebar() {
   const {
-    files,
+    files: treeFiles,
     currentFile,
     openFile,
     createFile,
     renameFile,
     deleteFile,
     readFileContent,
+    flattenFiles,
     selectWorkspace,
     workspacePath,
   } = useFileSystem();
+  const files = useMemo(
+    () => flattenFiles(treeFiles),
+    [treeFiles, flattenFiles],
+  );
   const uiTheme = useUITheme((state) => state.theme);
   const [filter, setFilter] = useState("");
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
@@ -815,7 +820,7 @@ export function FileSidebar() {
         <div className="fs-actions">
           <button
             className="fs-btn-secondary fs-btn-icon-only"
-            onClick={createFile}
+            onClick={() => createFile()}
             title="新建文章"
           >
             <Plus size={16} />
