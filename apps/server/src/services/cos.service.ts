@@ -1,20 +1,5 @@
 import COS from 'cos-nodejs-sdk-v5';
-
-type COSPutObjectParams = {
-  Bucket: string;
-  Region: string;
-  Key: string;
-  Body: Buffer | NodeJS.ReadableStream;
-};
-
-type COSPutObjectCallback = (err: Error | null, data: unknown) => void;
-
-interface COSClient {
-  putObject: (
-    params: COSPutObjectParams,
-    callback: COSPutObjectCallback,
-  ) => void;
-}
+import type { Readable } from 'stream';
 
 export interface COSConfig {
   secretId: string;
@@ -25,7 +10,7 @@ export interface COSConfig {
 }
 
 export class COSService {
-  private cos: COSClient;
+  private cos: COS;
   private bucket: string;
   private region: string;
   private customDomain?: string;
@@ -41,7 +26,7 @@ export class COSService {
   }
 
   async uploadFile(
-    file: Buffer | NodeJS.ReadableStream,
+    file: Buffer | Readable,
     filename: string,
   ): Promise<{ url: string; key: string }> {
     const key = `images/${filename}`;
@@ -53,11 +38,11 @@ export class COSService {
           Region: this.region,
           Key: key,
           Body: file,
-        },
+        } satisfies COS.PutObjectParams,
         (err) => {
           if (err) {
-            const error = err instanceof Error ? err : new Error(String(err));
-            reject(error);
+            const message = err.message ?? err.error?.toString() ?? String(err);
+            reject(new Error(message));
           } else {
             // 如果配置了自定义域名，使用自定义域名
             const url = this.customDomain
