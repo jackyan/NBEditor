@@ -1,4 +1,20 @@
-const COS = require('cos-nodejs-sdk-v5');
+import COS from 'cos-nodejs-sdk-v5';
+
+type COSPutObjectParams = {
+  Bucket: string;
+  Region: string;
+  Key: string;
+  Body: Buffer | NodeJS.ReadableStream;
+};
+
+type COSPutObjectCallback = (err: Error | null, data: unknown) => void;
+
+interface COSClient {
+  putObject: (
+    params: COSPutObjectParams,
+    callback: COSPutObjectCallback,
+  ) => void;
+}
 
 export interface COSConfig {
   secretId: string;
@@ -9,7 +25,7 @@ export interface COSConfig {
 }
 
 export class COSService {
-  private cos: any;
+  private cos: COSClient;
   private bucket: string;
   private region: string;
   private customDomain?: string;
@@ -38,9 +54,10 @@ export class COSService {
           Key: key,
           Body: file,
         },
-        (err, data) => {
+        (err) => {
           if (err) {
-            reject(err);
+            const error = err instanceof Error ? err : new Error(String(err));
+            reject(error);
           } else {
             // 如果配置了自定义域名，使用自定义域名
             const url = this.customDomain

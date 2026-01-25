@@ -117,7 +117,7 @@ export class MassAPI {
         const token = await this.tokenManager.getAccessToken()
         const url = `https://api.weixin.qq.com/cgi-bin/message/mass/delete?access_token=${token}`
 
-        const body: any = { msg_id: msgId }
+        const body: { msg_id: number; article_idx?: number } = { msg_id: msgId }
         if (articleIdx !== undefined) {
             body.article_idx = articleIdx
         }

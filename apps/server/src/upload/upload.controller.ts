@@ -27,15 +27,15 @@ export class UploadController {
   private storageMode: string;
 
   constructor(private configService: ConfigService) {
-    this.storageMode = this.configService.get('STORAGE_MODE', 'local');
+    this.storageMode = this.configService.get<string>('STORAGE_MODE', 'local');
     fsPromises.mkdir('./uploads', { recursive: true }).catch(() => null);
 
     if (this.storageMode === 'cos') {
-      const secretId = this.configService.get('COS_SECRET_ID');
-      const secretKey = this.configService.get('COS_SECRET_KEY');
-      const bucket = this.configService.get('COS_BUCKET');
-      const region = this.configService.get('COS_REGION');
-      const customDomain = this.configService.get('COS_CUSTOM_DOMAIN');
+      const secretId = this.configService.get<string>('COS_SECRET_ID');
+      const secretKey = this.configService.get<string>('COS_SECRET_KEY');
+      const bucket = this.configService.get<string>('COS_BUCKET');
+      const region = this.configService.get<string>('COS_REGION');
+      const customDomain = this.configService.get<string>('COS_CUSTOM_DOMAIN');
 
       if (secretId && secretKey && bucket && region) {
         this.cosService = new COSService({
@@ -87,7 +87,8 @@ export class UploadController {
           filename: originalName,
         };
       } catch (error) {
-        throw new BadRequestException('上传到云存储失败: ' + error.message);
+        const message = error instanceof Error ? error.message : String(error);
+        throw new BadRequestException(`上传到云存储失败: ${message}`);
       }
     }
 
