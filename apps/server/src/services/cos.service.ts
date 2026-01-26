@@ -41,7 +41,13 @@ export class COSService {
         } satisfies COS.PutObjectParams,
         (err) => {
           if (err) {
-            const message = err.message ?? err.error?.toString() ?? String(err);
+            const errorDetail =
+              typeof err.error === 'string'
+                ? err.error
+                : err.error instanceof Error
+                  ? err.error.message
+                  : undefined;
+            const message = err.message ?? errorDetail ?? `COS upload failed`;
             reject(new Error(message));
           } else {
             // 如果配置了自定义域名，使用自定义域名
