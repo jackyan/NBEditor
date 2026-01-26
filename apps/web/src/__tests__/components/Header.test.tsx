@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Header } from "../../components/Header/Header";
 import { useWindowControls } from "../../hooks/useWindowControls";
-import { useUITheme } from "../../hooks/useUITheme";
+import { useUITheme, type UITheme } from "../../hooks/useUITheme";
 import { useEditorStore } from "../../store/editorStore";
 
 // Mock hooks
@@ -45,17 +45,14 @@ describe("Header", () => {
       copyToWechat: mockCopyToWechat,
     });
 
-    vi.mocked(useUITheme).mockImplementation(
-      (
-        selector: (state: {
-          theme: string;
-          setTheme: (theme: string) => void;
-        }) => unknown,
-      ) => {
-        const state = { theme: "light", setTheme: mockSetTheme };
-        return selector(state);
-      },
-    );
+    type UIThemeSelector = Parameters<typeof useUITheme>[0];
+    vi.mocked(useUITheme).mockImplementation((selector: UIThemeSelector) => {
+      const state = {
+        theme: "default" as UITheme,
+        setTheme: mockSetTheme as (theme: UITheme) => void,
+      };
+      return selector ? selector(state) : state;
+    });
 
     vi.mocked(useWindowControls).mockReturnValue({
       isElectron: false,

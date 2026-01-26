@@ -72,7 +72,7 @@ function toggleHeader(view: EditorView, level: number): boolean {
 // 辅助函数：插入或包裹块级元素
 function wrapBlock(view: EditorView, prefix: string, suffix: string): boolean {
   const { state, dispatch } = view;
-  const { from } = state.selection.main;
+  const { from, to } = state.selection.main;
   const text = state.doc.sliceString(from, to);
 
   const hasLineBreak =
