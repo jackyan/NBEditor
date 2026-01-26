@@ -46,7 +46,12 @@ describe("Header", () => {
     });
 
     vi.mocked(useUITheme).mockImplementation(
-      (selector: (state: any) => any) => {
+      (
+        selector: (state: {
+          theme: string;
+          setTheme: (theme: string) => void;
+        }) => unknown,
+      ) => {
         const state = { theme: "light", setTheme: mockSetTheme };
         return selector(state);
       },

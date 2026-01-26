@@ -203,7 +203,7 @@ export const ThemeLivePreview = memo(function ThemeLivePreview({
     } else {
       iframe.onload = updateContent;
     }
-  }, [html, finalCss, isDarkMode, mermaidConfigKey]);
+  }, [html, finalCss, isDarkMode, mermaidConfigKey, designerVariables]);
 
   return (
     <div className="theme-live-preview">

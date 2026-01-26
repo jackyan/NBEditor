@@ -45,17 +45,19 @@ export function ParagraphSection({ variables, updateVariable }: SectionProps) {
       <div className="designer-field">
         <label>样式</label>
         <div className="designer-options col-3">
-          {[
-            { id: "solid", label: "实线" },
-            { id: "dashed", label: "虚线" },
-            { id: "dotted", label: "点线" },
-            { id: "double", label: "双线" },
-            { id: "pill", label: "短线" },
-          ].map((style) => (
+          {(
+            [
+              { id: "solid", label: "实线" },
+              { id: "dashed", label: "虚线" },
+              { id: "dotted", label: "点线" },
+              { id: "double", label: "双线" },
+              { id: "pill", label: "短线" },
+            ] as const
+          ).map((style) => (
             <button
               key={style.id}
               className={`option-btn ${variables.hrStyle === style.id ? "active" : ""}`}
-              onClick={() => updateVariable("hrStyle", style.id as any)}
+              onClick={() => updateVariable("hrStyle", style.id)}
             >
               {style.label}
             </button>

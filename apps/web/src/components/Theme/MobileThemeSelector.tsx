@@ -18,7 +18,6 @@ export function MobileThemeSelector({
   const currentThemeId = useThemeStore((state) => state.themeId);
   const selectTheme = useThemeStore((state) => state.selectTheme);
   const getAllThemes = useThemeStore((state) => state.getAllThemes);
-  const customThemesFromStore = useThemeStore((state) => state.customThemes);
 
   // 获取所有主题并分组
   const allThemes = getAllThemes();

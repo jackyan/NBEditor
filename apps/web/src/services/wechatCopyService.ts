@@ -140,7 +140,6 @@ const renderMermaidBlocks = async (container: HTMLElement): Promise<void> => {
 
   ensureMermaidInitialized();
   const designerVariables = getThemeInfo();
-  const mermaidTheme = (designerVariables?.mermaidTheme as string) || "base";
   const renderIdBase = `wemd-mermaid-${Date.now()}`;
 
   // 构建 Mermaid 配置

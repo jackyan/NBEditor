@@ -415,7 +415,6 @@ ${getCodeThemeCSS(v.codeTheme)}
     const style = v.hrStyle || "solid";
     const color = v.hrColor;
     const height = v.hrHeight;
-    const encodedColor = encodeURIComponent(color);
 
     if (style === "pill") {
       return `

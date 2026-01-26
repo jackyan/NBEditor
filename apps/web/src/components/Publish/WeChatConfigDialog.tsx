@@ -76,8 +76,9 @@ export function WeChatConfigDialog({
           : `${message}${codeText}`;
         toast.error(finalMessage);
       }
-    } catch (error: any) {
-      toast.error(error.message || "保存配置失败");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "保存配置失败";
+      toast.error(message);
     } finally {
       setIsVerifying(false);
     }
@@ -95,8 +96,9 @@ export function WeChatConfigDialog({
       setAppSecret("");
       onDeleted?.();
       onClose();
-    } catch (error: any) {
-      toast.error(error.message || "删除配置失败");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "删除配置失败";
+      toast.error(message);
     }
   };
 

@@ -16,7 +16,7 @@ export interface MermaidConfig {
     padding?: number;
     nodeSpacing?: number;
     rankSpacing?: number;
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }
 
@@ -28,7 +28,7 @@ export interface MermaidConfig {
 export const getMermaidConfig = (
   designerVariables?: DesignerVariables,
 ): MermaidConfig => {
-  const mermaidTheme = (designerVariables?.mermaidTheme as string) || "base";
+  const mermaidTheme = designerVariables?.mermaidTheme ?? "base";
   const mermaidFontFamily =
     designerVariables?.fontFamily ||
     '-apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif';

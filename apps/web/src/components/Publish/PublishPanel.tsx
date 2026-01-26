@@ -179,10 +179,11 @@ export function PublishPanel() {
       });
 
       if (!draftResult?.success || !draftResult.data?.mediaId) {
-        throw {
-          message: draftResult?.message || "创建草稿失败",
-          code: draftResult?.code,
-        };
+        const error = new Error(
+          draftResult?.message || "创建草稿失败",
+        ) as Error & { code?: number };
+        error.code = draftResult?.code;
+        throw error;
       }
 
       setLastPublishInfo({
@@ -191,12 +192,13 @@ export function PublishPanel() {
       toast.success("草稿保存成功，可在公众号后台「内容与互动 → 草稿箱」查看", {
         id: loadingToast,
       });
-    } catch (error: any) {
-      const suggestion = getWeChatErrorSuggestion(error?.code);
-      const message = error.message || "保存草稿失败";
+    } catch (error: unknown) {
+      const err = error as { message?: string; code?: number };
+      const suggestion = getWeChatErrorSuggestion(err?.code);
+      const message = err?.message || "保存草稿失败";
       const codeText =
-        error?.code && !String(message).includes("errcode")
-          ? ` (errcode: ${error.code})`
+        err?.code && !String(message).includes("errcode")
+          ? ` (errcode: ${err.code})`
           : "";
       const fullMessage = suggestion
         ? `${message}${codeText}，${suggestion}`

@@ -173,7 +173,7 @@ function App() {
         savedHistoryStateRef.current = null;
       }
     }
-  }, [showPublishPanel]);
+  }, [showPublishPanel, showHistory]);
 
   useEffect(() => {
     if (showHistory) {

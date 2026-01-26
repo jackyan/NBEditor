@@ -7,7 +7,7 @@ export function MermaidSection({ variables, updateVariable }: SectionProps) {
     { id: "forest", label: "森林 (Forest)" },
     { id: "neutral", label: "中性 (Neutral)" },
     { id: "dark", label: "深色 (Dark)" },
-  ];
+  ] as const;
 
   return (
     <div className="designer-section">
@@ -20,7 +20,7 @@ export function MermaidSection({ variables, updateVariable }: SectionProps) {
             <button
               key={opt.id}
               className={`option-btn ${variables.mermaidTheme === opt.id ? "active" : ""}`}
-              onClick={() => updateVariable("mermaidTheme", opt.id as any)}
+              onClick={() => updateVariable("mermaidTheme", opt.id)}
             >
               {opt.label}
             </button>

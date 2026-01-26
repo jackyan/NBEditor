@@ -777,21 +777,18 @@ export function FileSidebar() {
 
   const itemData = useMemo(() => ({ items: listItems }), [listItems]);
 
-  const renderRow = useCallback(
-    ({
-      index,
-      style,
-      data,
-    }: ListChildComponentProps<{ items: ListItem[] }>) => {
-      const item = data.items[index];
-      if (!item) return null;
-      if (item.type === "folder") {
-        return renderFolderItem(item.node, item.depth, style);
-      }
-      return renderFileItem(item.file, item.depth, item.displayMode, style);
-    },
-    [renderFileItem, renderFolderItem],
-  );
+  const renderRow = ({
+    index,
+    style,
+    data,
+  }: ListChildComponentProps<{ items: ListItem[] }>) => {
+    const item = data.items[index];
+    if (!item) return null;
+    if (item.type === "folder") {
+      return renderFolderItem(item.node, item.depth, style);
+    }
+    return renderFileItem(item.file, item.depth, item.displayMode, style);
+  };
 
   return (
     <aside

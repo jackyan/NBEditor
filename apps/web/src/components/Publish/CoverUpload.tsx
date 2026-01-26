@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import { usePublishStore } from "../../store/publishStore";
 import toast from "react-hot-toast";
 
@@ -8,7 +8,7 @@ interface CoverUploadProps {
 }
 
 export function CoverUpload({ disabled }: CoverUploadProps) {
-  const { thumbMediaId, thumbUrl, setThumbMediaId } = usePublishStore();
+  const { thumbUrl, setThumbMediaId } = usePublishStore();
   const [uploading, setUploading] = useState(false);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,7 +43,7 @@ export function CoverUpload({ disabled }: CoverUploadProps) {
 
       // 上传到微信
       const result = await window.electron?.wechat?.uploadCover(
-        uint8Array as any,
+        uint8Array as unknown as Buffer,
         file.name,
       );
 
@@ -58,8 +58,9 @@ export function CoverUpload({ disabled }: CoverUploadProps) {
       toast.success("封面上传成功，可在公众号后台素材库查看", {
         id: loadingToast,
       });
-    } catch (error: any) {
-      toast.error(error.message || "上传失败", { id: loadingToast });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "上传失败";
+      toast.error(message, { id: loadingToast });
     } finally {
       setUploading(false);
     }

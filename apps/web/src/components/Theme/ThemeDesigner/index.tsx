@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect, useRef } from "react";
 import type { DesignerVariables, HeadingStyle, HeadingLevel } from "./types";
 import { defaultVariables } from "./defaults";

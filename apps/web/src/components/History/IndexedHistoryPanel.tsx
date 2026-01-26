@@ -9,9 +9,6 @@ import {
   MoreHorizontal,
   Edit2,
   Copy,
-  Github,
-  Globe,
-  BookOpen,
 } from "lucide-react";
 import { useEditorStore } from "../../store/editorStore";
 import { useThemeStore } from "../../store/themeStore";

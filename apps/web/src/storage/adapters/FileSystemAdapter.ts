@@ -96,7 +96,6 @@ export class FileSystemAdapter implements StorageAdapter {
     dirHandle: FileSystemDirectoryHandle,
     basePath: string,
   ): Promise<FileItem[]> {
-    const result: FileItem[] = [];
     const folders: FileItem[] = [];
     const files: FileItem[] = [];
 
@@ -258,7 +257,7 @@ export class FileSystemAdapter implements StorageAdapter {
       let name: string;
       try {
         ({ parent, name } = await this.resolveParentAndName(newPath));
-      } catch (e: unknown) {
+      } catch {
         return { success: false, error: "目标文件夹不存在" };
       }
 
@@ -450,7 +449,7 @@ export class FileSystemAdapter implements StorageAdapter {
       let sourceHandle: FileSystemDirectoryHandle;
       try {
         sourceHandle = await oldParent.getDirectoryHandle(oldName);
-      } catch (e: unknown) {
+      } catch {
         return { success: false, error: "文件夹不存在" };
       }
 
@@ -459,7 +458,7 @@ export class FileSystemAdapter implements StorageAdapter {
       try {
         ({ parent: newParent, name: newName } =
           await this.resolveParentAndName(normalizedNew));
-      } catch (e: unknown) {
+      } catch {
         return { success: false, error: "目标文件夹不存在" };
       }
 

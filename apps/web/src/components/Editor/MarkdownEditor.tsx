@@ -12,7 +12,6 @@ import { useEditorStore } from "../../store/editorStore";
 import { countWords, countLines } from "../../utils/wordCount";
 import { Toolbar } from "./Toolbar";
 import {
-  formatBytes,
   getImageHostConfig,
   MAX_WECHAT_IMAGE_BYTES,
   prepareImageForUpload,

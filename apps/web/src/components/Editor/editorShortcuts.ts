@@ -33,7 +33,7 @@ function wrapSelection(
 // 辅助函数：切换标题
 function toggleHeader(view: EditorView, level: number): boolean {
   const { state, dispatch } = view;
-  const { from, to } = state.selection.main;
+  const { from } = state.selection.main;
   const line = state.doc.lineAt(from);
   const lineText = line.text;
 
@@ -72,7 +72,7 @@ function toggleHeader(view: EditorView, level: number): boolean {
 // 辅助函数：插入或包裹块级元素
 function wrapBlock(view: EditorView, prefix: string, suffix: string): boolean {
   const { state, dispatch } = view;
-  const { from, to } = state.selection.main;
+  const { from } = state.selection.main;
   const text = state.doc.sliceString(from, to);
 
   const hasLineBreak =
@@ -97,7 +97,7 @@ function wrapBlock(view: EditorView, prefix: string, suffix: string): boolean {
 // 辅助函数：切换列表
 function toggleList(view: EditorView, prefix: string): boolean {
   const { state, dispatch } = view;
-  const { from, to } = state.selection.main;
+  const { from } = state.selection.main;
   const line = state.doc.lineAt(from);
 
   if (line.text.trim().startsWith(prefix.trim())) {
